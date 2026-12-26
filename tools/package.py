@@ -22,7 +22,13 @@ def build(target):
         for path in sorted(COMPONENT.rglob("*")):
             if path.is_file() and path.suffix in {".py", ".js", ".json"}:
                 bundle.write(path, path.relative_to(ROOT))
-        for file in ("LICENSE", "README.md"):
+        for file in (
+            "LICENSE",
+            "README.md",
+            "README.zh-CN.md",
+            "docs/preview-en.png",
+            "docs/preview-zh.png",
+        ):
             bundle.write(ROOT / file, file)
     with ZipFile(archive) as bundle:
         if bundle.testzip():

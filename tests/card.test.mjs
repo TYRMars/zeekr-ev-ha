@@ -53,6 +53,7 @@ const fixture = () => {
     StreamIndex: { STREAM_INDEX_MAIN: 0 },
   });
   const hass = {
+    language: "zh-Hans",
     user: { is_admin: true },
     states: { "sensor.plus": { attributes: data, state: "online" } },
     callWS: async (req) => {
@@ -163,7 +164,11 @@ test("viewer and unavailable source never display the playback button", () => {
 
 test("8X layout renders local artwork, exact energy totals and no invented trip data", () => {
   const card = document.createElement("zeekr-plus-card");
-  card.setConfig({ title: "极氪 8X" });
+  card.setConfig({
+    title: "极氪 8X",
+    language: "zh-Hans",
+    vehicle_image: "/local/exterior.webp",
+  });
   const attrs = {
     ...data,
     history: {},
@@ -178,12 +183,15 @@ test("8X layout renders local artwork, exact energy totals and no invented trip 
     states: { "sensor.mock": { state: "online", attributes: attrs } },
   };
   const root = card.shadowRoot;
-  assert.match(root.querySelector(".car img").src, /^data:image\/webp;base64,/);
+  assert.equal(
+    root.querySelector(".car img").getAttribute("src"),
+    "/local/exterior.webp",
+  );
   assert.match(root.querySelector(".range").textContent, /纯电续航/);
   assert.match(root.querySelector(".total").textContent, /123.45/);
   assert.match(root.querySelector(".empty").textContent, /查询失败/);
   assert.doesNotMatch(root.querySelector("main").textContent, /家充估费/);
-  card.setConfig({ title: "极氪 7X" });
+  card.setConfig({ title: "极氪 7X", language: "zh-Hans" });
   assert.equal(root.querySelector(".car"), null);
   assert.match(root.querySelector(".range").textContent, /预计续航/);
 });
@@ -274,4 +282,111 @@ test("editor permits local artwork and preserves entity bindings across model ch
   assert.equal(value.entity, config.entity);
   assert.deepEqual(value.tires, config.tires);
   assert.equal(value.vehicle_image, undefined);
+});
+test("official photos require explicit paint, with no automatic substitutions", () => {
+  const card = document.createElement("zeekr-plus-card"),
+    { hass, calls } = fixture();
+  card.hass = { ...hass, language: undefined };
+  const root = card.shadowRoot;
+  card.setConfig({ model: "8X" });
+  assert.equal(root.querySelector("img"), null);
+  assert.match(root.querySelector("main").textContent, /Monthly trips/);
+  assert.doesNotMatch(
+    root.querySelector("main").textContent,
+    /[\u4e00-\u9fff]|\$\{/,
+  );
+  const sources = new Set();
+  for (const model of ["001", "007", "007 GT", "009", "7X", "8X", "9X", "X"]) {
+    for (const color of ["white", "black"]) {
+      card.setConfig({ model, official_color: color });
+      const img = root.querySelector(".car img");
+      if (color === "white" && model.startsWith("007")) {
+        assert.equal(img, null);
+        continue;
+      }
+      assert.ok(
+        ["zeekrlife-oss.zeekrlife.com", "www.datocms-assets.com"].includes(
+          new URL(img.src).hostname,
+        ),
+      );
+      assert.equal(img.getAttribute("referrerpolicy"), "no-referrer");
+      sources.add(img.src);
+    }
+  }
+  assert.equal(sources.size, 14);
+  for (const cfg of [
+    { model: "8X", official_color: "red" },
+    { model: "001 FR", official_color: "white" },
+    { model: "constructor", official_color: "black" },
+  ]) {
+    card.setConfig(cfg);
+    assert.equal(root.querySelector(".car img"), null);
+  }
+  card.setConfig({
+    model: "7X",
+    official_color: "black",
+    vehicle_image: "/local/x.jpg",
+    top_image: "/local/roof.png",
+  });
+  assert.equal(
+    root.querySelector(".car img").getAttribute("src"),
+    "/local/x.jpg",
+  );
+  assert.equal(
+    root.querySelector(".plan img").getAttribute("src"),
+    "/local/roof.png",
+  );
+  card.hass = hass;
+  assert.match(root.querySelector("main").textContent, /行程月报/);
+  assert.deepEqual(calls, []);
+});
+test("editor switches language, clears unavailable paint and accepts local uploads", async () => {
+  const editor = customElements.get("zeekr-plus-card").getConfigElement();
+  document.body.append(editor);
+  const root = editor.shadowRoot;
+  let value;
+  editor.addEventListener("config-changed", (e) => (value = e.detail.config));
+  editor.setConfig({ model: "8X", entity: "sensor.sample" });
+  const select = (id, v) => {
+    const source = root.querySelector(id);
+    source.value = v;
+    source.dispatchEvent(new window.Event("change"));
+  };
+  assert.ok(!root.querySelector("img"));
+  root.querySelector("[data-paint=white]").click();
+  assert.equal(value.official_color, "white");
+  select("#model", "007");
+  assert.ok(!value.official_color);
+  assert.equal(root.querySelector("[data-paint=white]").disabled, true);
+  select("#language", "zh-Hans");
+  assert.match(root.textContent, /车头朝上/);
+  root.querySelector("[data-paint=black]").click();
+  const input = root.querySelector("[data-field=vehicle_image]"),
+    canvas = window.HTMLCanvasElement.prototype;
+  const original = [
+    canvas.getContext,
+    canvas.toDataURL,
+    globalThis.createImageBitmap,
+  ];
+  try {
+    globalThis.createImageBitmap = async () => ({
+      width: 320,
+      height: 150,
+      close() {},
+    });
+    canvas.getContext = () => ({ drawImage() {} });
+    canvas.toDataURL = () => "data:image/webp;base64,YWJj";
+    Object.defineProperty(input, "files", {
+      value: [{ type: "image/jpeg", size: 55 }],
+    });
+    await input.onchange();
+    assert.equal(value.vehicle_image, "data:image/webp;base64,YWJj");
+    assert.equal(value.official_color, undefined);
+    assert.equal(value.entity, "sensor.sample");
+    assert.equal(root.querySelector("img").src, value.vehicle_image);
+  } finally {
+    [canvas.getContext, canvas.toDataURL, globalThis.createImageBitmap] =
+      original;
+    editor.remove();
+  }
 });

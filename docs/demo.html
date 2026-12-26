@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-Hans">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'">
-<title>Zeekr Plus · 离线演示</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https://zeekrlife-oss.zeekrlife.com https://www.datocms-assets.com; connect-src 'none'">
+<title>Zeekr Plus · Dashboard demo</title>
 <style>
   body {margin:0; background:#0c0d0f; color:#fafafa; font:15px/1.65 system-ui,sans-serif}
   article {max-width:820px; margin:22px auto; padding:0 10px}
@@ -12,14 +12,29 @@
   b {color:#b4b6bb; font-size:12px; letter-spacing:2px}
 </style>
 <article>
-  <b>ZEEKR PLUS　 /　 模拟数据</b>
-  <p>切换月份可查看示例行程。演示不会连接车辆。</p>
+  <b>ZEEKR PLUS / <span id="demoLabel">SAMPLE DATA</span></b>
+  <p id="intro">No vehicle connection. Official photos load only when you choose a color.</p>
+  <details style="margin-bottom:16px">
+    <summary style="cursor:pointer;padding:12px;background:#202125;border-radius:12px">Model &amp; photos · 车型与车图 · English / 中文</summary>
+    <zeekr-plus-card-editor style="color-scheme:dark;--card-background-color:#212226;--secondary-background-color:#34363a;--primary-color:#93c8ff;--divider-color:#484c51;padding:14px"></zeekr-plus-card-editor>
+  </details>
   <zeekr-plus-card></zeekr-plus-card>
 </article>
 <script type="module">
 import "../custom_components/zeekr_plus/www/zeekr-plus.js";
 const card = document.querySelector("zeekr-plus-card");
-card.setConfig({title:"极氪 8X"});
+const editor=document.querySelector("zeekr-plus-card-editor");
+const applyConfig=config=>{
+  const zh=config.language==="zh-Hans";
+  document.documentElement.lang=zh?"zh-Hans":"en";
+  document.querySelector("#demoLabel").textContent=zh?"模拟数据":"SAMPLE DATA";
+  document.querySelector("#intro").textContent=zh?"不连接车辆。仅在选择车色后联网加载官网图片。":"No vehicle connection. Official photos load only when you choose a color.";
+  card.setConfig(config);
+};
+const initial={model:"8X",language:location.hash==="#zh"?"zh-Hans":"en"};
+editor.setConfig(initial);
+applyConfig(initial);
+editor.addEventListener("config-changed",e=>applyConfig(e.detail.config));
 const attributes = {
   zeekr_plus:true, video_enabled:false, source:"online",
   soc:82, range_km:352, charging:true, plugged:true, kw:6.86, amps:31.2,
