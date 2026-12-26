@@ -1,25 +1,47 @@
-# Zeekr Plus for Home Assistant
+# <img src="custom_components/zeekr_plus/brand/icon.png" width="40" alt=""> Zeekr Plus for Home Assistant
 
-**English** · [简体中文](README.zh-CN.md)　 | 　[Setup](#setup) · [Photos](#models-and-colors) · [Trips](#monthly-trips) · [Privacy](#video-and-privacy)
+**English** · [简体中文](README.zh-CN.md)　 | 　[Setup](#setup) · [Updates](#updates-and-migration) · [Photos](#models-and-colors) · [Trips](#monthly-trips) · [Privacy](#video-and-privacy)
 
 See vehicle status, estimated range, tire pressure and temperature, monthly trips, and household and charging energy on one Home Assistant dashboard.
 
-![Zeekr Plus dashboard with sample charging, vehicle status, tire readings, trips and energy data](docs/preview-en.png)
+[![Open Zeekr Plus in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=TYRMars&repository=zeekr-ev-ha&category=integration)　[Install guide](#setup) · [Latest release](https://github.com/TYRMars/zeekr-ev-ha/releases/latest)
+
+![Zeekr Plus dashboard with sample charging, vehicle status, tire readings, trips and energy data](https://raw.githubusercontent.com/TYRMars/zeekr-ev-ha/main/docs/preview-en.png)
 
 > **Community preview**　A listed model has a photo preset. Sensor data, trip reports and video depend on your vehicle, account and upstream integration. Reports and video are off by default. This project is independent of Zeekr and Home Assistant.
 
 ## Setup
 
-1. Install one of the integrations below. Sign in there and check that your vehicle appears in Home Assistant. Zeekr Plus uses that connection.
-2. Back up Home Assistant. Copy the entire [zeekr_plus](custom_components/zeekr_plus) directory into `/config/custom_components/` and check for `/config/custom_components/zeekr_plus/manifest.json`. HACS custom repository installation under **Integration** is unverified.
-3. Restart Home Assistant Core. Go to **Settings → Devices & services → Add integration → Zeekr Plus** and follow the five steps below.
-4. Add `/zeekr_plus/zeekr-plus.js?v=0.2.1` as a **JavaScript module** under **Settings → Dashboards → Resources**. Enable advanced mode in your profile if needed. If upgrading, edit the existing resource URL, then refresh the browser.
-5. Add a **Zeekr Plus** card or paste the example below into a manual card. For multiple cars, specify the vehicle data sensor whose attributes include `zeekr_plus: true`.
+Requires **Home Assistant Core 2026.12.3 or newer**. Back up Home Assistant and connect a vehicle using [a supported integration](#vehicle-providers) first. Zeekr Plus reuses that connection.
+
+### Install with HACS
+
+1. With HACS configured, [open Zeekr Plus in HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=TYRMars&repository=zeekr-ev-ha&category=integration) and confirm adding the custom repository as an **Integration**. The dashboard card is included.
+2. Open **Zeekr Plus** in HACS, download the latest stable release and restart Home Assistant Core.
+3. [Add the Zeekr Plus integration](https://my.home-assistant.io/redirect/config_flow_start/?domain=zeekr_plus) or search for it in **Settings → Devices & services → Add integration**. Follow the [setup wizard](#set-up-a-vehicle-once).
+4. Refresh the browser, edit a dashboard and select **Add card → Zeekr Plus**. The integration loads the card module automatically. Choose where to place the card and, for multiple cars, select its vehicle data sensor.
+
+If the link does not open, go to **HACS → ⋮ → Custom repositories**, paste `https://github.com/TYRMars/zeekr-ev-ha`, choose **Integration** and add it. Continue from step 2. [HACS custom repository guide](https://www.hacs.xyz/docs/faq/custom_repositories/)
+
+### Updates and migration
+
+- **HACS installations** appear under **Settings → System → Updates** when a release is available. Review the notes, back up, install the update, restart Core and refresh the browser. HACS tracks published GitHub releases. The card URL updates automatically.
+- **Moving from a manual install** — Back up first and save any custom edits outside the component directory. Download through HACS into the same `custom_components/zeekr_plus` path. Keep your existing config entries and dashboard cards. Skip the add-integration step.
+- **Existing card resources** — Once the new integration loads, remove only the old manually registered `/zeekr_plus/zeekr-plus.js` resource (including any `?v=…` suffix) under **Settings → Dashboards → Resources** or in YAML. Keep the card configuration. Hard-refresh the browser.
+- **Rollback** — Use **Redownload** in HACS to select a compatible older release, or restore a backup. For 0.2.1, restore the JavaScript module resource `/zeekr_plus/zeekr-plus.js?v=0.2.1`, restart Core and refresh the browser.
+
+### Manual installation
+
+Download `zeekr-plus-<version>.zip` from [GitHub Releases](https://github.com/TYRMars/zeekr-ev-ha/releases/latest). Extract it and copy the included `custom_components/zeekr_plus` folder into `/config/custom_components/`. Check for `/config/custom_components/zeekr_plus/manifest.json`, restart Core and continue from step 3.
+
+Alternatively, add a manual card.
 
 ```yaml
 type: custom:zeekr-plus-card
 # entity: sensor.example_vehicle_data
 ```
+
+## Vehicle providers
 
 | Upstream integration | Vehicle data | Monthly trips | Sentry video |
 | --- | --- | --- | --- |
@@ -118,7 +140,7 @@ The integration samples local HA states every minute. Reports and video require 
 
 ## Removal
 
-Stop playback, remove the dashboard card and resource, then remove the configuration entry. This clears the integration’s monthly cache. Remove the integration directory and restart HA Core. Existing HA history and backup retention policies still apply.
+Stop playback, remove the dashboard card, then remove the configuration entry. This clears the integration’s monthly cache. Remove the download in HACS or delete the manually installed integration directory, then restart HA Core. Existing HA history and backup retention policies still apply.
 
 ## Development and demo
 
@@ -135,6 +157,6 @@ npm test
 python tools/package.py
 ```
 
-Open `dist/Zeekr-Plus-Demo.html` to try model selection, language switching, local uploads and monthly reports with synthetic data. No account is required. Only selecting an official color requests a remote photo. The manual installation archive is `dist/zeekr-plus-0.2.1.zip`. Upstream software and video SDKs are distributed separately under their own licenses.
+Open `dist/Zeekr-Plus-Demo.html` to try model selection, language switching, local uploads and monthly reports with synthetic data. No account is required. Only selecting an official color requests a remote photo. The manual installation archive is `dist/zeekr-plus-0.2.2.zip`. Upstream software and video SDKs are distributed separately under their own licenses.
 
 [MIT License](LICENSE)

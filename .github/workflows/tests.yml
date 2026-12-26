@@ -21,3 +21,12 @@ jobs:
       - run: python -m pytest -q
       - run: npm ci --ignore-scripts && npm test
       - run: python tools/package.py
+  hacs:
+    name: HACS integration validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: hacs/action@main
+        with:
+          category: integration
+          comment: "false"

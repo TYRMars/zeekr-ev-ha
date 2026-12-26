@@ -188,7 +188,7 @@ async def test_install_and_remove(sandbox, tmp_path):
     from unittest.mock import AsyncMock, patch
 
     from homeassistant import setup
-    from homeassistant.components import http
+    from homeassistant.components import frontend, http
 
     hass = sandbox
     (tmp_path / "custom_components").symlink_to(Path(__file__).parents[1] / "custom_components")
@@ -198,6 +198,8 @@ async def test_install_and_remove(sandbox, tmp_path):
         config_entry_id=provider.entry_id, identifiers={("zeekr", "MOCKCAR")}, model="Zeekr 8X"
     )
     with patch.object(http, "async_setup", AsyncMock(return_value=True)):
+        modules = frontend.UrlManager(Mock(), ["/other.js"])
+        hass.data[frontend.DATA_EXTRA_MODULE_URL] = modules
         hass.http = Mock()
         hass.http.async_register_static_paths = AsyncMock()
         assert await setup.async_setup_component(hass, "zeekr_plus", {})
@@ -235,6 +237,9 @@ async def test_install_and_remove(sandbox, tmp_path):
         assert uid not in files.files
         await hass.async_block_till_done()
         assert entry.state == config_entries.ConfigEntryState.LOADED
+        version = (await loader.async_get_integration(hass, "zeekr_plus")).version
+        urls = {"/other.js", f"/zeekr_plus/zeekr-plus.js?v={version}"}
+        assert modules.urls == urls
         assert (
             len([s for s in hass.states.async_all("sensor") if s.attributes.get("zeekr_plus")])
             == 1
@@ -265,9 +270,11 @@ async def test_install_and_remove(sandbox, tmp_path):
             edit = await opts.async_configure(edit["flow_id"], values)
         await hass.async_block_till_done()
         assert entry.options["appearance"] == {"model": "007", "paint": "local"}
+        assert modules.urls == urls
         assert entry.data["vehicle"] == car.id
         await hass.config_entries.async_remove(entry.entry_id)
         await hass.async_block_till_done()
+        assert modules.urls == {"/other.js"}
         assert not any(s.attributes.get("zeekr_plus") for s in hass.states.async_all("sensor"))
 
 
@@ -320,3 +327,32 @@ async def test_no_photo_without_permission(sandbox):
     photo_request(sandbox, conn, {"id": 3, "entity_id": "sensor.mock"})
     conn.send_result.assert_not_called()
     conn.send_error.assert_called_once()
+
+
+async def test_frontend_registration_shared_by_vehicles(sandbox):
+    """The final unload removes only this integration's versioned module."""
+    from unittest.mock import AsyncMock, patch
+
+    from homeassistant.components import frontend
+
+    from custom_components.zeekr_plus import _register_card
+
+    first, second = Mock(entry_id="one"), Mock(entry_id="two")
+    await _register_card(sandbox, first)
+    first.async_on_unload.assert_not_called()
+    changed = Mock()
+    manager = frontend.UrlManager(changed, ["/other.js"])
+    sandbox.data[frontend.DATA_EXTRA_MODULE_URL] = manager
+    with patch(
+        "custom_components.zeekr_plus.async_get_integration",
+        AsyncMock(return_value=SimpleNamespace(version="1.2.3")),
+    ):
+        await _register_card(sandbox, first)
+        await _register_card(sandbox, second)
+    url = "/zeekr_plus/zeekr-plus.js?v=1.2.3"
+    changed.assert_called_once_with("added", url)
+    first.async_on_unload.call_args.args[0]()
+    assert manager.urls == {url, "/other.js"}
+    second.async_on_unload.call_args.args[0]()
+    assert manager.urls == {"/other.js"}
+    changed.assert_called_with("removed", url)

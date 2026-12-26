@@ -20,7 +20,11 @@ def build(target):
     archive = target / f"zeekr-plus-{version}.zip"
     with ZipFile(archive, "w", compression=ZIP_DEFLATED) as bundle:
         for path in sorted(COMPONENT.rglob("*")):
-            if path.is_file() and path.suffix in {".py", ".js", ".json"}:
+            if path.is_file() and (
+                path.suffix in {".py", ".js", ".json"}
+                or path.relative_to(COMPONENT).as_posix()
+                in {"brand/icon.png", "brand/icon@2x.png"}
+            ):
                 bundle.write(path, path.relative_to(ROOT))
         for file in (
             "LICENSE",

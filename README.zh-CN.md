@@ -1,10 +1,12 @@
-# Zeekr Plus for Home Assistant
+# <img src="custom_components/zeekr_plus/brand/icon.png" width="40" alt=""> Zeekr Plus for Home Assistant
 
-[English](README.md) · **简体中文**　 | 　[安装](#安装与回退) · [车图](#车型和车色) · [月报](#行程月报) · [隐私](#视频与隐私)
+[English](README.md) · **简体中文**　 | 　[安装](#安装与回退) · [更新](#更新与迁移) · [车图](#车型和车色) · [月报](#行程月报) · [隐私](#视频与隐私)
 
 在 Home Assistant 一屏查看车况、预计续航、四轮胎压和胎温、每月行程，以及住宅和家充用电。
 
-![Zeekr Plus 看板预览，含充电状态、车况、胎压、行程和双电表模拟数据](docs/preview-zh.png)
+[![在 HACS 中打开 Zeekr Plus](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=TYRMars&repository=zeekr-ev-ha&category=integration)　[安装说明](#安装与回退) · [正式版下载](https://github.com/TYRMars/zeekr-ev-ha/releases/latest)
+
+![Zeekr Plus 看板预览，含充电状态、车况、胎压、行程和双电表模拟数据](https://raw.githubusercontent.com/TYRMars/zeekr-ev-ha/main/docs/preview-zh.png)
 
 > **社区预览版**　车型列表仅代表外观图片可选。能否读取传感器、月报和视频取决于车辆、账号权限及上游集成。月报和视频默认关闭。项目与极氪及 Home Assistant 官方无隶属关系。
 
@@ -83,17 +85,36 @@ switches:
 
 ## 安装与回退
 
-1. 备份 HA。手动将仓库中的 `custom_components/zeekr_plus` 整个目录复制到 HA 的 `/config/custom_components/` 下，确认存在 `/config/custom_components/zeekr_plus/manifest.json`。也可尝试在 HACS 添加自定义仓库 `https://github.com/TYRMars/zeekr-ev-ha`，类别选“集成”。HACS 安装路径尚未实测。
-2. 重启 HA Core。在「设置 → 设备与服务 → 添加集成」搜索 **Zeekr Plus**，按[首次设置车辆外观](#首次设置车辆外观)完成向导。
-3. 在「设置 → 仪表盘 → 资源」中新增 JavaScript 模块 `/zeekr_plus/zeekr-plus.js?v=0.2.1`。如未显示资源管理，启用个人资料中的高级模式，在仪表盘页面右上角菜单查找。升级时编辑原资源地址，避免重复添加。刷新浏览器。
-4. 添加手动卡片。只有一辆车时可以省略实体。多车时必须指定本集成生成的“车况数据”实体，其属性包含 `zeekr_plus: true`。
+需要 Home Assistant Core **2026.12.3 或更新版本**。请先备份 HA，并[接入受支持的车辆集成](#先选上游)。Zeekr Plus 使用现有车辆连接。
+
+### 通过 HACS 安装
+
+1. 已配置 HACS 的用户可以[在 HACS 中打开 Zeekr Plus](https://my.home-assistant.io/redirect/hacs_repository/?owner=TYRMars&repository=zeekr-ev-ha&category=integration)。确认添加自定义仓库，类型选 **Integration（集成）**。无需再添加前端仓库。
+2. 在 HACS 中打开 **Zeekr Plus**，下载最新正式版，完成后重启 Home Assistant Core。
+3. [添加 Zeekr Plus 集成](https://my.home-assistant.io/redirect/config_flow_start/?domain=zeekr_plus)，或进入「设置 → 设备与服务 → 添加集成」搜索 **Zeekr Plus**。按[外观设置向导](#首次设置车辆外观)完成配置。
+4. 刷新浏览器，在仪表盘编辑模式点「添加卡片」，搜索 **Zeekr Plus**。卡片脚本随集成自动加载，仪表盘布局由你决定。多车时选择对应的车况数据实体。
+
+如果按钮打不开，进入 **HACS → ⋮ → 自定义仓库**，粘贴 `https://github.com/TYRMars/zeekr-ev-ha`，选择“集成”并添加，然后从第 2 步继续。[HACS 自定义仓库说明](https://www.hacs.xyz/docs/faq/custom_repositories/)
+
+### 更新与迁移
+
+- **HACS 用户**　在「设置 → 系统 → 更新」查看 Zeekr Plus，阅读更新说明并备份后安装。重启 Core，刷新浏览器。更新跟随 GitHub 正式版，无需手动修改资源版本号。
+- **从手动安装迁移**　先备份，另存集成目录内自行修改的文件。通过 HACS 下载到原来的 `custom_components/zeekr_plus` 路径。保留已有配置条目和卡片，跳过首次添加集成的步骤。
+- **旧版卡片**　确认新版已加载后，如曾手动添加资源，在「设置 → 仪表盘 → 资源」中仅移除旧的 `/zeekr_plus/zeekr-plus.js` 资源项（含带 `?v=…` 的地址）。YAML 用户移除对应资源行。保留卡片配置并强制刷新浏览器。
+- **回退**　在 HACS 的“重新下载”中选择兼容的旧版本，或恢复备份。回到 0.2.1 时需恢复 JavaScript 模块资源 `/zeekr_plus/zeekr-plus.js?v=0.2.1`，然后重启 Core 并刷新浏览器。
+
+### 手动安装
+
+从 [GitHub Releases](https://github.com/TYRMars/zeekr-ev-ha/releases/latest) 下载 `zeekr-plus-<版本>.zip`，解压并将其中的 `custom_components/zeekr_plus` 复制到 HA 的 `/config/custom_components/`。确认存在 `/config/custom_components/zeekr_plus/manifest.json`，重启 Core 后从第 3 步继续。
+
+也可添加手动卡片。
 
 ```yaml
 type: custom:zeekr-plus-card
 # entity: sensor.example_vehicle_data
 ```
 
-在该集成的“配置”中随时调整电表、费率、月报或视频。卸载时先停止观看，再删除卡片、资源和 Zeekr Plus 配置条目，最后移除本集成目录并重启。删除条目会清理本项目的月报缓存。HA 历史数据库和备份各自按原保留策略处理。
+在该集成的“配置”中随时调整电表、费率、月报或视频。卸载时先停止观看，再删除卡片和 Zeekr Plus 配置条目，最后在 HACS 中移除下载并重启。手动安装的用户可移除本集成目录后重启。删除条目会清理本项目的月报缓存。HA 历史数据库和备份各自按原保留策略处理。
 
 ## 行程月报
 
@@ -137,6 +158,6 @@ npm test
 python tools/package.py
 ```
 
-打开 `dist/Zeekr-Plus-Demo.html` 可用模拟数据切换语言、车型和月份，也可上传本地图片，无需 HA 或车辆账号。只有选择官方车色才会联网加载对应图片。手动安装包为 `dist/zeekr-plus-0.2.1.zip`。欢迎提交仅含虚构数据的字段适配和测试。上游插件和视频 SDK 需另外安装，适用各自许可，未打包到此项目。
+打开 `dist/Zeekr-Plus-Demo.html` 可用模拟数据切换语言、车型和月份，也可上传本地图片，无需 HA 或车辆账号。只有选择官方车色才会联网加载对应图片。手动安装包为 `dist/zeekr-plus-0.2.2.zip`。欢迎提交仅含虚构数据的字段适配和测试。上游插件和视频 SDK 需另外安装，适用各自许可，未打包到此项目。
 
 [MIT License](LICENSE)
