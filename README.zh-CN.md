@@ -1,4 +1,4 @@
-# <img src="custom_components/zeekr_plus/brand/icon.png" width="40" alt=""> Zeekr Plus for Home Assistant
+# <img src="custom_components/zeekr_plus/brand/icon.png" width="40" alt=""> Zeekr Plus · Home Assistant 非官方插件
 
 [English](README.md) · **简体中文**　 | 　[安装](#安装与回退) · [更新](#更新与迁移) · [车图](#车型和车色) · [月报](#行程月报) · [隐私](#视频与隐私)
 

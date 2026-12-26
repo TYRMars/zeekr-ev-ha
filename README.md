@@ -1,4 +1,4 @@
-# <img src="custom_components/zeekr_plus/brand/icon.png" width="40" alt=""> Zeekr Plus for Home Assistant
+# <img src="custom_components/zeekr_plus/brand/icon.png" width="40" alt=""> Zeekr Plus · Unofficial Home Assistant Integration
 
 **English** · [简体中文](README.zh-CN.md)　 | 　[Setup](#setup) · [Updates](#updates-and-migration) · [Photos](#models-and-colors) · [Trips](#monthly-trips) · [Privacy](#video-and-privacy)
 
