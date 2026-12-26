@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'">
+<title>Zeekr Plus · 离线演示</title>
+<style>
+  body {margin:0; background:#09121e; color:#eef6ff; font:15px/1.65 system-ui,sans-serif}
+  article {max-width:820px; margin:5vh auto; padding:0 14px}
+  h1 {font-size:clamp(24px,5vw,34px); font-weight:600; letter-spacing:-1px; margin:0}
+  p {color:#b0c2d6; margin:5px 0 22px}
+  b {color:#72e1cd; font-size:12px; letter-spacing:2px}
+</style>
+<article>
+  <b>HOME ASSISTANT　 /　 离线演示</b>
+  <h1>Zeekr Plus</h1>
+  <p>试着切换行程月份。下方均为虚构数据，家庭用电始终展示本月，演示不会连接车辆或摄像头。</p>
+  <zeekr-plus-card></zeekr-plus-card>
+</article>
+<script type="module">
+import "../custom_components/zeekr_plus/www/zeekr-plus.js";
+const card = document.querySelector("zeekr-plus-card");
+card.setConfig({title:"示例车辆"});
+const attributes = {
+  zeekr_plus:true, video_enabled:false, source:"online",
+  soc:76, range_km:352, charging:true, plugged:true, kw:6.86, amps:31.2,
+  minutes_left:84, temperature:21.5, odometer:12608,
+  period:"2026-04", previous_period:"2026-03",
+  history:{
+    "2026-04":{km:1280,trips:46,minutes:1750,kwh:195.2,litres:20.4,ev_pct:80},
+    "2026-03":{km:940,trips:38,minutes:1492,kwh:178.6,litres:0,ev_pct:100},
+    "2026-02":{km:2140,trips:68,minutes:2428,kwh:203.3,litres:85.6,ev_pct:50}
+  },
+  report_status:"ok",previous_status:"ok",reported:"2026-04-28T18:00:00",
+  report_fetched:"2026-04-28T17:00:00",home_date:"2026-04-27",charge_date:"2026-04-27",
+  home_kwh:265,charge_kwh:180,total_kwh:445,valley_pct:80,charge_cost:64.8,home_cost_per_100km:5.06
+};
+card.hass={user:{is_admin:false},states:{"sensor.demo":{state:"online",attributes}}};
+</script>
+</html>

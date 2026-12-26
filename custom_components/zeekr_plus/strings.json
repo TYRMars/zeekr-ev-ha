@@ -1,0 +1,120 @@
+{
+  "title": "Zeekr Plus",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Zeekr Plus",
+        "description": "Meters and rates are optional. Use month-to-date values only. Enabling reports will query the cloud via the provider.",
+        "data": {
+          "vehicle": "Existing Zeekr vehicle",
+          "name": "Display name",
+          "house": "Household this month (kWh)",
+          "charger": "Separate charger meter this month (kWh)",
+          "valley": "Off-peak charging this month (kWh)",
+          "rate": "Flat or standard charging rate (CNY/kWh)",
+          "off_peak": "Off-peak charging rate (CNY/kWh)",
+          "monthly": "Fetch current and previous monthly reports (zeekr only)",
+          "video": "Allow manual admin video viewing (zeekr only, may wake the vehicle)",
+          "mapping": "Custom report field mapping (optional JSON)"
+        }
+      }
+    },
+    "error": {
+      "vehicle": "Select a configured Zeekr vehicle.",
+      "provider": "Disable reports and video for this provider.",
+      "duplicate": "Select separate sensors.",
+      "meter": "Choose valid kWh sensors.",
+      "tariff": "A rate requires a charger meter. Off-peak rates also require off-peak energy and the standard rate.",
+      "mapping": "Enter a valid JSON field mapping as described in the documentation."
+    },
+    "abort": {
+      "already_configured": "This vehicle is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Zeekr Plus",
+        "description": "Meters and rates are optional. Use month-to-date values only. Enabling reports will query the cloud via the provider.",
+        "data": {
+          "house": "Household this month (kWh)",
+          "charger": "Separate charger meter this month (kWh)",
+          "valley": "Off-peak charging this month (kWh)",
+          "rate": "Flat or standard charging rate (CNY/kWh)",
+          "off_peak": "Off-peak charging rate (CNY/kWh)",
+          "monthly": "Fetch current and previous monthly reports (zeekr only)",
+          "video": "Allow manual admin video viewing (zeekr only, may wake the vehicle)",
+          "mapping": "Custom report field mapping (optional JSON)"
+        }
+      }
+    },
+    "error": {
+      "vehicle": "Select a configured Zeekr vehicle.",
+      "provider": "Disable reports and video for this provider.",
+      "duplicate": "Select separate sensors.",
+      "meter": "Choose valid kWh sensors.",
+      "tariff": "A rate requires a charger meter. Off-peak rates also require off-peak energy and the standard rate.",
+      "mapping": "Enter a valid JSON field mapping as described in the documentation."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "source": {
+        "name": "Vehicle data",
+        "state": {
+          "online": "Read",
+          "partial": "Partial",
+          "no_data": "No data"
+        }
+      },
+      "soc": {
+        "name": "Battery"
+      },
+      "range_km": {
+        "name": "Estimated range"
+      },
+      "kw": {
+        "name": "Charging power"
+      },
+      "temperature": {
+        "name": "Cabin temperature"
+      },
+      "km": {
+        "name": "Monthly distance"
+      },
+      "trips": {
+        "name": "Monthly trips"
+      },
+      "minutes": {
+        "name": "Monthly driving time"
+      },
+      "kwh": {
+        "name": "Monthly driving energy"
+      },
+      "litres": {
+        "name": "Monthly fuel"
+      },
+      "ev_pct": {
+        "name": "Monthly electric distance share"
+      },
+      "charge_kwh": {
+        "name": "Monthly home charging"
+      },
+      "home_kwh": {
+        "name": "Monthly household use"
+      },
+      "total_kwh": {
+        "name": "Monthly combined use"
+      },
+      "valley_pct": {
+        "name": "Monthly off-peak charging share"
+      },
+      "charge_cost": {
+        "name": "Monthly estimated home charging cost"
+      },
+      "home_cost_per_100km": {
+        "name": "Monthly home charging cost per 100 km"
+      }
+    }
+  }
+}

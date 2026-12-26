@@ -1,0 +1,162 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { JSDOM } from "jsdom";
+const { window } = new JSDOM("<!doctype html><body></body>", {
+  pretendToBeVisual: true,
+});
+Object.assign(globalThis, {
+  window,
+  document: window.document,
+  HTMLElement: window.HTMLElement,
+  customElements: window.customElements,
+});
+const { LiveView } = await import(
+  "../custom_components/zeekr_plus/www/zeekr-plus.js"
+);
+const data = {
+  zeekr_plus: true,
+  source: "online",
+  video_enabled: true,
+  plus_entry: "demo",
+  period: "2026-04",
+  previous_period: "2026-03",
+  soc: 77,
+  history: { "2026-04": { km: 650 }, "2026-03": { km: 502 } },
+  report_status: "ok",
+  previous_status: "ok",
+  charge_kwh: 51,
+  charge_cost: 20,
+};
+const fixture = () => {
+  const calls = [],
+    events = {},
+    track = [];
+  let joined;
+  const engine = {
+    on: (id, func) => {
+      events[id] = func;
+    },
+    joinRoom: async (...args) => {
+      joined = args[3];
+      track.push("joined");
+    },
+    leaveRoom: async () => track.push("leave"),
+    destroy: () => track.push("destroy"),
+    setRemoteVideoPlayer: async () => track.push("render"),
+  };
+  const sdk = async () => ({
+    default: {
+      createEngine: () => engine,
+      events: new Proxy({}, { get: (_, key) => key }),
+    },
+    MediaType: { VIDEO: 2, AUDIO_AND_VIDEO: 3 },
+    StreamIndex: { STREAM_INDEX_MAIN: 0 },
+  });
+  const hass = {
+    user: { is_admin: true },
+    states: { "sensor.plus": { attributes: data, state: "online" } },
+    callWS: async (req) => {
+      calls.push(req.type);
+      if (req.type === "zeekr_plus/video_target") return { vin: "simulated" };
+      if (req.type === "zeekr/start_sentinel")
+        return {
+          roomId: "demo",
+          accessToken: "test",
+          userId: "viewer",
+          appId: "demo",
+        };
+      throw new Error("unexpected");
+    },
+  };
+  const view = new LiveView(document.createElement("div"), () => {}, sdk);
+  return { view, hass, events, calls, track, options: () => joined, sdk };
+};
+test("no video for ordinary users, disabled entries or declined consent", async () => {
+  const { view, hass, calls } = fixture();
+  await view.open(hass, data, () => false);
+  await view.open(hass, { ...data, video_enabled: false }, () => true);
+  await view.open({ ...hass, user: { is_admin: false } }, data, () => true);
+  assert.deepEqual(calls, []);
+});
+test("explicit start is subscription-only and cannot be duplicated", async () => {
+  const { view, hass, calls, events, options, track } = fixture();
+  await view.open(hass, data, () => true);
+  await view.open(hass, data, () => true);
+  assert.deepEqual(calls, ["zeekr_plus/video_target", "zeekr/start_sentinel"]);
+  assert.deepEqual(options(), {
+    isAutoPublish: false,
+    isAutoSubscribeAudio: false,
+    isAutoSubscribeVideo: true,
+  });
+  await events.onUserPublishStream({ userId: "camera", mediaType: 2 });
+  events.onRemoteVideoFirstFrame({ userId: "camera" });
+  await view.stop();
+  await events.onUserPublishStream({ userId: "late", mediaType: 2 });
+  assert.deepEqual(track, ["joined", "render", "leave", "destroy"]);
+});
+test("stop while resolving permissions cannot open a late room", async () => {
+  const { view, hass } = fixture();
+  let finish;
+  let n = 0;
+  hass.callWS = () => {
+    n++;
+    return new Promise((resolve) => {
+      finish = resolve;
+    });
+  };
+  const pending = view.open(hass, data, () => true);
+  await Promise.resolve();
+  await view.stop();
+  finish({ vin: "simulated" });
+  await pending;
+  assert.equal(n, 1);
+  assert.equal(view.active, false);
+});
+test("render dashboard, change month, preserve escaping, no automatic vehicle calls", async () => {
+  const { hass, calls, sdk, track } = fixture();
+  const card = document.createElement("zeekr-plus-card");
+  document.body.append(card);
+  card.setConfig({ title: "<img src=x>" });
+  card.hass = hass;
+  const root = card.shadowRoot;
+  assert.match(root.textContent, /650/);
+  assert.equal(root.querySelector("img"), null);
+  const select = root.querySelector("select");
+  select.value = "2026-03";
+  select.dispatchEvent(new window.Event("change", { bubbles: true }));
+  assert.match(root.textContent, /502/);
+  assert.deepEqual(calls, []);
+  card.live.sdk = sdk;
+  await card.live.open(hass, data, () => true);
+  Object.defineProperty(document, "hidden", {
+    configurable: true,
+    value: true,
+  });
+  document.dispatchEvent(new window.Event("visibilitychange"));
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual(track, ["joined", "leave", "destroy"]);
+  card.remove();
+});
+test("provider error does not surface a credential", async () => {
+  const { view, hass } = fixture();
+  let label;
+  view.status = (text) => {
+    label = text;
+  };
+  hass.callWS = async () => {
+    throw new Error("SIMULATED_SECRET");
+  };
+  await view.open(hass, data, () => true);
+  assert.ok(!label.includes("SIMULATED_SECRET"));
+  assert.equal(view.active, false);
+});
+test("viewer and unavailable source never display the playback button", () => {
+  const { hass } = fixture();
+  const card = document.createElement("zeekr-plus-card");
+  card.setConfig({});
+  card.hass = { ...hass, user: { is_admin: false } };
+  assert.equal(card.shadowRoot.querySelector("#player").hidden, true);
+  card.hass = { ...hass, states: {} };
+  assert.equal(card.shadowRoot.querySelector("#player").hidden, true);
+  assert.match(card.shadowRoot.textContent, /请选择/);
+});
