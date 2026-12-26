@@ -162,7 +162,7 @@ test("viewer and unavailable source never display the playback button", () => {
   assert.match(card.shadowRoot.textContent, /请选择/);
 });
 
-test("8X layout renders local artwork, exact energy totals and no invented trip data", () => {
+test("Card renders local artwork, exact energy totals and no invented trip data", () => {
   const card = document.createElement("zeekr-plus-card");
   card.setConfig({
     title: "极氪 8X",
@@ -187,7 +187,7 @@ test("8X layout renders local artwork, exact energy totals and no invented trip 
     root.querySelector(".car img").getAttribute("src"),
     "/local/exterior.webp",
   );
-  assert.match(root.querySelector(".range").textContent, /纯电续航/);
+  assert.match(root.querySelector(".range").textContent, /预计续航/);
   assert.match(root.querySelector(".total").textContent, /123.45/);
   assert.match(root.querySelector(".empty").textContent, /查询失败/);
   assert.doesNotMatch(root.querySelector("main").textContent, /家充估费/);
@@ -299,6 +299,7 @@ test("official photos require explicit paint, with no automatic substitutions", 
   for (const model of ["001", "007", "007 GT", "009", "7X", "8X", "9X", "X"]) {
     for (const color of ["white", "black"]) {
       card.setConfig({ model, official_color: color });
+      assert.match(root.querySelector(".range").textContent, /Est\. range/);
       const img = root.querySelector(".car img");
       if (color === "white" && model.startsWith("007")) {
         assert.equal(img, null);
@@ -486,5 +487,25 @@ test("editor inherits defaults without copying them into dashboard YAML", () => 
   sel.dispatchEvent(new window.Event("change"));
   assert.equal(value.entity, "sensor.b");
   assert.equal(root.querySelector("#model").value, "001");
+  assert.deepEqual(calls, []);
+});
+
+test("a card title never selects a model, a photo or a range type", () => {
+  const { hass, calls } = fixture();
+  const card = document.createElement("zeekr-plus-card");
+  const editor = customElements.get("zeekr-plus-card").getConfigElement();
+  card.hass = editor.hass = hass;
+  for (const title of ["极氪 8X", "Zeekr 8x", "Zeekr 001", "My Zeekr"]) {
+    const config = { title, official_color: "black" };
+    card.setConfig(config);
+    editor.setConfig(config);
+    assert.equal(editor.shadowRoot.querySelector("#model").value, "");
+    assert.equal(editor.shadowRoot.querySelector("img"), null);
+    assert.equal(card.shadowRoot.querySelector(".car img"), null);
+    assert.match(
+      card.shadowRoot.querySelector(".range").textContent,
+      /预计续航/,
+    );
+  }
   assert.deepEqual(calls, []);
 });

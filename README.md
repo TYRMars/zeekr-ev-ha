@@ -2,29 +2,18 @@
 
 **English** · [简体中文](README.zh-CN.md)　 | 　[Setup](#setup) · [Photos](#models-and-colors) · [Trips](#monthly-trips) · [Privacy](#video-and-privacy)
 
-Check your Zeekr’s range, tire pressure, monthly trips and charging costs on one Home Assistant dashboard. Connect an existing vehicle integration and optionally compare a dedicated charger meter with household electricity use.
+See vehicle status, estimated range, tire pressure and temperature, monthly trips, and household and charging energy on one Home Assistant dashboard.
 
-<p align="center">
-  <a href="https://www.zeekrlife.com/toReserve?modelInfoId=11&amp;modelYearCode=GMY_Z012_01"><img width="28%" alt="Zeekr 8X in white" src="https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/11/67/v5/Z012PC006_Z012PC009_Z012PC015_Z012PC021.webp"></a>
-  <a href="https://www.zeekrlife.com/toReserve?modelInfoId=11&amp;modelYearCode=GMY_Z012_01"><img width="28%" alt="Zeekr 8X in black" src="https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/11/67/v5/Z012PC006_Z012PC008_Z012PC015_Z012PC021.webp"></a>
-</p>
-
-<p align="center">Zeekr 8X · White and black · Images served by Zeekr</p>
+![Zeekr Plus dashboard with sample charging, vehicle status, tire readings, trips and energy data](docs/preview-en.png)
 
 > **Community preview**　A listed model has a photo preset. Sensor data, trip reports and video depend on your vehicle, account and upstream integration. Reports and video are off by default. This project is independent of Zeekr and Home Assistant.
-
-<details><summary>See the dashboard with sample data</summary>
-
-![Sample vehicle status, tire pressure, trips and electricity meters](docs/preview-en.png)
-
-</details>
 
 ## Setup
 
 1. Install one of the integrations below. Sign in there and check that your vehicle appears in Home Assistant. Zeekr Plus uses that connection.
 2. Back up Home Assistant. Copy the entire [zeekr_plus](custom_components/zeekr_plus) directory into `/config/custom_components/` and check for `/config/custom_components/zeekr_plus/manifest.json`. HACS custom repository installation under **Integration** is unverified.
 3. Restart Home Assistant Core. Go to **Settings → Devices & services → Add integration → Zeekr Plus** and follow the five steps below.
-4. Add `/zeekr_plus/zeekr-plus.js?v=0.2.0` as a **JavaScript module** under **Settings → Dashboards → Resources**. Enable advanced mode in your profile if needed. If upgrading, edit the existing resource URL, then refresh the browser.
+4. Add `/zeekr_plus/zeekr-plus.js?v=0.2.1` as a **JavaScript module** under **Settings → Dashboards → Resources**. Enable advanced mode in your profile if needed. If upgrading, edit the existing resource URL, then refresh the browser.
 5. Add a **Zeekr Plus** card or paste the example below into a manual card. For multiple cars, specify the vehicle data sensor whose attributes include `zeekr_plus: true`.
 
 ```yaml
@@ -57,18 +46,20 @@ These links point to the interface revisions used in development. Choose the fir
 
 ## Models and colors
 
+The title is a display label. The model comes from the integration or the card’s `model` setting. All models show the upstream range reading as “Est. range”.
+
 To override just one card, open its editor, choose **Model**, then **Black** or **White**. Preview and save. Changing the model keeps your entity bindings, clears uploaded images and retains the color only if it exists for the new model. The card follows Home Assistant’s language with English as the fallback. Select **English** or **简体中文** to override it.
 
 | Model & official source | Black | White |
 | --- | --- | --- |
-| [8X](https://www.zeekrlife.com/toReserve?modelInfoId=11&modelYearCode=GMY_Z012_01) | [View black](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/11/67/v5/Z012PC006_Z012PC008_Z012PC015_Z012PC021.webp) | [View white](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/11/67/v5/Z012PC006_Z012PC009_Z012PC015_Z012PC021.webp) |
-| [7X](https://www.zeekrlife.com/toReserve?modelInfoId=8&modelYearCode=GMY_7X_03) | [View black](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/8/89/v3/Z008PC006_Z008PC035_Z008PC036_Z008PC033.webp) | [View white](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/8/89/v3/Z008PC003_Z008PC035_Z008PC036_Z008PC033.webp) |
-| [9X](https://www.zeekrlife.com/toReserve?modelInfoId=10&modelYearCode=GMY_9X_01) | [View black](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/10/54/v5/Z011PC011_Z011PC002_Z011PC021_Z011PC026.webp) | [View white](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/10/54/v5/Z011PC011_Z011PC003_Z011PC021_Z011PC026.webp) |
 | [001](https://www.zeekrlife.com/toReserve?modelInfoId=1&modelYearCode=GMY_001_06) | [View black](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/1/94/v4/Z001PC108_Z001C007_Z001S001_Z001PC112_Z001PC111.webp) | [View white](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/1/94/v4/Z001PC108_Z001C001_Z001S001_Z001PC112_Z001PC111.webp) |
-| [009](https://www.zeekrlife.com/toReserve?modelInfoId=2&modelYearCode=GMY_009_06) | [View black](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/2/78/v2/Z009PC001_Z009PC005_Z009PC058.webp) | [View white](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/2/78/v2/Z009PC002_Z009PC005_Z009PC058.webp) |
-| [X](https://www.zeekr.eu/models/x) | [View black](https://www.datocms-assets.com/128969/1744702729-x-pc4.png) | [View white](https://www.datocms-assets.com/128969/1744281589-x-pc3.png) |
 | [007](https://www.zeekrlife.com/toReserve?modelInfoId=5&modelYearCode=GMY_007__03) | [View black](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/5/74/v2/Z005PC095_Z005PC096_Z005PC070.webp) | Unavailable |
 | [007 GT](https://www.zeekrlife.com/toReserve?modelInfoId=9&modelYearCode=GMY_007_GT__02) | [View black](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/9/71/v3/Z010PC075_Z010PC076_Z010PC078_Z010PC061.webp) | Unavailable |
+| [009](https://www.zeekrlife.com/toReserve?modelInfoId=2&modelYearCode=GMY_009_06) | [View black](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/2/78/v2/Z009PC001_Z009PC005_Z009PC058.webp) | [View white](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/2/78/v2/Z009PC002_Z009PC005_Z009PC058.webp) |
+| [7X](https://www.zeekrlife.com/toReserve?modelInfoId=8&modelYearCode=GMY_7X_03) | [View black](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/8/89/v3/Z008PC006_Z008PC035_Z008PC036_Z008PC033.webp) | [View white](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/8/89/v3/Z008PC003_Z008PC035_Z008PC036_Z008PC033.webp) |
+| [8X](https://www.zeekrlife.com/toReserve?modelInfoId=11&modelYearCode=GMY_Z012_01) | [View black](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/11/67/v5/Z012PC006_Z012PC008_Z012PC015_Z012PC021.webp) | [View white](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/11/67/v5/Z012PC006_Z012PC009_Z012PC015_Z012PC021.webp) |
+| [9X](https://www.zeekrlife.com/toReserve?modelInfoId=10&modelYearCode=GMY_9X_01) | [View black](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/10/54/v5/Z011PC011_Z011PC002_Z011PC021_Z011PC026.webp) | [View white](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/10/54/v5/Z011PC011_Z011PC003_Z011PC021_Z011PC026.webp) |
+| [X](https://www.zeekr.eu/models/x) | [View black](https://www.datocms-assets.com/128969/1744702729-x-pc4.png) | [View white](https://www.datocms-assets.com/128969/1744281589-x-pc3.png) |
 
 There are 14 verified exterior images across eight models. White is unavailable for 007 and 007 GT. The X uses Zeekr Europe imagery. The other seven use the Chinese configurator. Model year, trim and wheels may differ from your car. Quote numeric model names such as `"001"` in YAML to preserve leading zeros.
 
@@ -144,6 +135,6 @@ npm test
 python tools/package.py
 ```
 
-Open `dist/Zeekr-Plus-Demo.html` to try model selection, language switching, local uploads and monthly reports with synthetic data. No account is required. Only selecting an official color requests a remote photo. The manual installation archive is `dist/zeekr-plus-0.2.0.zip`. Upstream software and video SDKs are distributed separately under their own licenses.
+Open `dist/Zeekr-Plus-Demo.html` to try model selection, language switching, local uploads and monthly reports with synthetic data. No account is required. Only selecting an official color requests a remote photo. The manual installation archive is `dist/zeekr-plus-0.2.1.zip`. Upstream software and video SDKs are distributed separately under their own licenses.
 
 [MIT License](LICENSE)

@@ -2,22 +2,11 @@
 
 [English](README.md) · **简体中文**　 | 　[安装](#安装与回退) · [车图](#车型和车色) · [月报](#行程月报) · [隐私](#视频与隐私)
 
-在一张 Home Assistant 卡片上查看极氪车况、四轮胎压、每月行程和家庭用电。支持独立家充电表，已有极氪集成负责登录和车辆连接。
+在 Home Assistant 一屏查看车况、预计续航、四轮胎压和胎温、每月行程，以及住宅和家充用电。
 
-<p align="center">
-  <a href="https://www.zeekrlife.com/toReserve?modelInfoId=11&amp;modelYearCode=GMY_Z012_01"><img width="28%" alt="极氪 8X 极昼白" src="https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/11/67/v5/Z012PC006_Z012PC009_Z012PC015_Z012PC021.webp"></a>
-  <a href="https://www.zeekrlife.com/toReserve?modelInfoId=11&amp;modelYearCode=GMY_Z012_01"><img width="28%" alt="极氪 8X 极夜黑" src="https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/11/67/v5/Z012PC006_Z012PC008_Z012PC015_Z012PC021.webp"></a>
-</p>
-
-<p align="center">极氪 8X · 极昼白和极夜黑 · 图片来自极氪官网</p>
+![Zeekr Plus 看板预览，含充电状态、车况、胎压、行程和双电表模拟数据](docs/preview-zh.png)
 
 > **社区预览版**　车型列表仅代表外观图片可选。能否读取传感器、月报和视频取决于车辆、账号权限及上游集成。月报和视频默认关闭。项目与极氪及 Home Assistant 官方无隶属关系。
-
-<details><summary>查看中文看板截图 · 模拟数据</summary>
-
-![模拟车况、胎压和双电表](docs/preview-zh.png)
-
-</details>
 
 ## 首次设置车辆外观
 
@@ -39,18 +28,20 @@
 
 ## 车型和车色
 
+卡片标题仅用于展示。车型由集成设置或卡片的 `model` 指定。所有车型统一显示“预计续航”，数值来自上游传感器。
+
 如只想修改一张卡片，在仪表盘编辑模式打开 **Zeekr Plus → 车型**，选择车型后点 **黑色** 或 **白色**，预览并保存。切换车型只改变显示，保留实体绑定，清空上传的主图和俯视图。新车型有同色图片时保留车色，否则取消选色。语言默认跟随 HA，未识别的语言使用英语。可在编辑器中手动切换。
 
 | 车型与官网来源 | 黑色 | 白色 |
 | --- | --- | --- |
-| [8X](https://www.zeekrlife.com/toReserve?modelInfoId=11&modelYearCode=GMY_Z012_01) | [查看黑色](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/11/67/v5/Z012PC006_Z012PC008_Z012PC015_Z012PC021.webp) | [查看白色](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/11/67/v5/Z012PC006_Z012PC009_Z012PC015_Z012PC021.webp) |
-| [7X](https://www.zeekrlife.com/toReserve?modelInfoId=8&modelYearCode=GMY_7X_03) | [查看黑色](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/8/89/v3/Z008PC006_Z008PC035_Z008PC036_Z008PC033.webp) | [查看白色](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/8/89/v3/Z008PC003_Z008PC035_Z008PC036_Z008PC033.webp) |
-| [9X](https://www.zeekrlife.com/toReserve?modelInfoId=10&modelYearCode=GMY_9X_01) | [查看黑色](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/10/54/v5/Z011PC011_Z011PC002_Z011PC021_Z011PC026.webp) | [查看白色](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/10/54/v5/Z011PC011_Z011PC003_Z011PC021_Z011PC026.webp) |
 | [001](https://www.zeekrlife.com/toReserve?modelInfoId=1&modelYearCode=GMY_001_06) | [查看黑色](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/1/94/v4/Z001PC108_Z001C007_Z001S001_Z001PC112_Z001PC111.webp) | [查看白色](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/1/94/v4/Z001PC108_Z001C001_Z001S001_Z001PC112_Z001PC111.webp) |
-| [009](https://www.zeekrlife.com/toReserve?modelInfoId=2&modelYearCode=GMY_009_06) | [查看黑色](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/2/78/v2/Z009PC001_Z009PC005_Z009PC058.webp) | [查看白色](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/2/78/v2/Z009PC002_Z009PC005_Z009PC058.webp) |
-| [X](https://www.zeekr.eu/models/x) | [查看黑色](https://www.datocms-assets.com/128969/1744702729-x-pc4.png) | [查看白色](https://www.datocms-assets.com/128969/1744281589-x-pc3.png) |
 | [007](https://www.zeekrlife.com/toReserve?modelInfoId=5&modelYearCode=GMY_007__03) | [查看黑色](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/5/74/v2/Z005PC095_Z005PC096_Z005PC070.webp) | 暂无已核实图片 |
 | [007 GT](https://www.zeekrlife.com/toReserve?modelInfoId=9&modelYearCode=GMY_007_GT__02) | [查看黑色](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/9/71/v3/Z010PC075_Z010PC076_Z010PC078_Z010PC061.webp) | 暂无已核实图片 |
+| [009](https://www.zeekrlife.com/toReserve?modelInfoId=2&modelYearCode=GMY_009_06) | [查看黑色](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/2/78/v2/Z009PC001_Z009PC005_Z009PC058.webp) | [查看白色](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/2/78/v2/Z009PC002_Z009PC005_Z009PC058.webp) |
+| [7X](https://www.zeekrlife.com/toReserve?modelInfoId=8&modelYearCode=GMY_7X_03) | [查看黑色](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/8/89/v3/Z008PC006_Z008PC035_Z008PC036_Z008PC033.webp) | [查看白色](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/8/89/v3/Z008PC003_Z008PC035_Z008PC036_Z008PC033.webp) |
+| [8X](https://www.zeekrlife.com/toReserve?modelInfoId=11&modelYearCode=GMY_Z012_01) | [查看黑色](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/11/67/v5/Z012PC006_Z012PC008_Z012PC015_Z012PC021.webp) | [查看白色](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/11/67/v5/Z012PC006_Z012PC009_Z012PC015_Z012PC021.webp) |
+| [9X](https://www.zeekrlife.com/toReserve?modelInfoId=10&modelYearCode=GMY_9X_01) | [查看黑色](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/10/54/v5/Z011PC011_Z011PC002_Z011PC021_Z011PC026.webp) | [查看白色](https://zeekrlife-oss.zeekrlife.com/showcar/carPic/left_front/10/54/v5/Z011PC011_Z011PC003_Z011PC021_Z011PC026.webp) |
+| [X](https://www.zeekr.eu/models/x) | [查看黑色](https://www.datocms-assets.com/128969/1744702729-x-pc4.png) | [查看白色](https://www.datocms-assets.com/128969/1744281589-x-pc3.png) |
 
 YAML 中请为 `"001"` 等数字车型保留引号，避免前导零丢失。8 款车型共 14 张外观图，仅提供已核实的黑、白两色。007 和 007 GT 的白色选项不可用。X 使用极氪欧洲官网素材，其他车型使用中国官网选配器的图片。地区、年款、套件和轮毂可能与实车不同。
 
@@ -94,7 +85,7 @@ switches:
 
 1. 备份 HA。手动将仓库中的 `custom_components/zeekr_plus` 整个目录复制到 HA 的 `/config/custom_components/` 下，确认存在 `/config/custom_components/zeekr_plus/manifest.json`。也可尝试在 HACS 添加自定义仓库 `https://github.com/TYRMars/zeekr-ev-ha`，类别选“集成”。HACS 安装路径尚未实测。
 2. 重启 HA Core。在「设置 → 设备与服务 → 添加集成」搜索 **Zeekr Plus**，按[首次设置车辆外观](#首次设置车辆外观)完成向导。
-3. 在「设置 → 仪表盘 → 资源」中新增 JavaScript 模块 `/zeekr_plus/zeekr-plus.js?v=0.2.0`。如未显示资源管理，启用个人资料中的高级模式，在仪表盘页面右上角菜单查找。升级时编辑原资源地址，避免重复添加。刷新浏览器。
+3. 在「设置 → 仪表盘 → 资源」中新增 JavaScript 模块 `/zeekr_plus/zeekr-plus.js?v=0.2.1`。如未显示资源管理，启用个人资料中的高级模式，在仪表盘页面右上角菜单查找。升级时编辑原资源地址，避免重复添加。刷新浏览器。
 4. 添加手动卡片。只有一辆车时可以省略实体。多车时必须指定本集成生成的“车况数据”实体，其属性包含 `zeekr_plus: true`。
 
 ```yaml
@@ -146,6 +137,6 @@ npm test
 python tools/package.py
 ```
 
-打开 `dist/Zeekr-Plus-Demo.html` 可用模拟数据切换语言、车型和月份，也可上传本地图片，无需 HA 或车辆账号。只有选择官方车色才会联网加载对应图片。手动安装包为 `dist/zeekr-plus-0.2.0.zip`。欢迎提交仅含虚构数据的字段适配和测试。上游插件和视频 SDK 需另外安装，适用各自许可，未打包到此项目。
+打开 `dist/Zeekr-Plus-Demo.html` 可用模拟数据切换语言、车型和月份，也可上传本地图片，无需 HA 或车辆账号。只有选择官方车色才会联网加载对应图片。手动安装包为 `dist/zeekr-plus-0.2.1.zip`。欢迎提交仅含虚构数据的字段适配和测试。上游插件和视频 SDK 需另外安装，适用各自许可，未打包到此项目。
 
 [MIT License](LICENSE)

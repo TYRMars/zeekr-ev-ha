@@ -42,7 +42,6 @@ const english = {
   已插枪: "Plugged in",
   未充电: "Not charging",
   充电状态未知: "Charging status unknown",
-  纯电续航: "EV range",
   预计续航: "Est. range",
   总里程: "Odometer",
   车内: "Cabin",
@@ -457,11 +456,8 @@ const officialPhotos = {
 const models = Object.keys(officialPhotos);
 const chinese = (config, hass) =>
   /^zh(?:-|$)/i.test(config?.language || hass?.language || "en");
-const modelOf = (cfg) =>
-  cfg.model ||
-  (/(?:^|[^a-z0-9])8x(?![a-z0-9])/i.test(cfg.title || "") ? "8X" : "");
 function photosFor(cfg) {
-  const model = modelOf(cfg);
+  const model = cfg.model;
   return Object.hasOwn(officialPhotos, model) ? officialPhotos[model] : {};
 }
 function photoFor(cfg) {
@@ -778,7 +774,7 @@ class PlusCardEditor extends HTMLElement {
   render() {
     const c = appearance(this, () => this.render()),
       zh = chinese(c, this._hass),
-      selected = modelOf(c),
+      selected = c.model || "",
       photos = photosFor(c);
     const text = (en, cn) => (zh ? cn : en);
     const option = (value, label, current) =>
@@ -1135,7 +1131,6 @@ export class ZeekrPlusCard extends HTMLElement {
             ? "我的极氪"
             : "My Zeekr"),
     );
-    const is8X = String(modelOf(display)).toUpperCase() === "8X";
     const hero = artwork(display.vehicle_image) || photoFor(display);
     const top = artwork(display.top_image);
     const hasReport = !!Object.keys(r).length;
@@ -1166,7 +1161,7 @@ export class ZeekrPlusCard extends HTMLElement {
           </div>
           <div>
             <div class="soc"><div class="cell" aria-hidden="true"><i style="width:${cell}%"></i></div>${f(d.soc)}%</div>
-            <div class="range"><b>${f(d.range_km, 0)}</b><span>km</span><small>${is8X ? t("纯电续航") : t("预计续航")}</small></div>
+            <div class="range"><b>${f(d.range_km, 0)}</b><span>km</span><small>${t("预计续航")}</small></div>
           </div>
         </div>
         ${hero ? '<div class="car">' + photoMarkup(hero, zh ? "车辆外观图" : "Exterior") + "</div>" : ""}
