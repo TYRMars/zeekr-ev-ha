@@ -10,6 +10,33 @@
 
 手机端采用单栏布局，宽屏并排显示行程和家庭用电。设置卡片标题为 `极氪 8X` 或添加 `model: 8X` 时显示内置的白色 8X 示意图和纯电续航标签。其余车型保留通用视图。车图为生成的静态插画，不代表车辆实际颜色、门窗或灯光状态。
 
+## 选择车型与车图
+
+在仪表盘编辑模式打开卡片编辑器，选择车型，再分别导入外观主图和车头朝上的俯视图。可通过[极氪官网选配页](https://www.zeekrlife.com/toReserve?modelInfoId=11&modelYearCode=GMY_Z012_01)左上角切换车型，核对年款、车漆、套件和轮毂。只有点击链接才会打开官网。请使用有权使用的本地图片，仓库不收录官网或 App 素材。
+
+编辑器在浏览器中缩放图片，保存后图片随卡片配置存入 HA。请裁去姓名、位置、车牌和旧读数。切换车型会清空两张自选图，保留实体绑定。也可以在 YAML 中用 `vehicle_image` 和 `top_image` 指定 `/local/` 下的 PNG、JPG 或 WebP。
+
+## 胎压与车辆开关
+
+车辆俯视图按左前、右前、左后、右后显示胎压和胎温。开关区仅显示状态，不能下发指令。两个区域只读 HA 已有状态。没有可靠来源时显示“—”或“未知”，不把充电中推断为充电口开启，也不以车内温度代替胎温。
+
+单车可自动识别常见的英文实体名，例如 `tire_pressure_front_left` 和 `sentry_mode`。多车、重命名或缺少数据时，可将以下字段加到卡片配置中，替换为实际实体 ID。显式设置任意一组后，该组未指定的项目不再自动匹配。车锁需提供 `locked` 或 `unlocked`，车窗、后备箱和充电口的开启状态需为 `open` 或 `on`。
+
+```yaml
+tires:
+  front_left: {pressure: sensor.demo_fl_pressure, temperature: sensor.demo_fl_temperature}
+  front_right: {pressure: sensor.demo_fr_pressure, temperature: sensor.demo_fr_temperature}
+  rear_left: {pressure: sensor.demo_rl_pressure, temperature: sensor.demo_rl_temperature}
+  rear_right: {pressure: sensor.demo_rr_pressure, temperature: sensor.demo_rr_temperature}
+switches:
+  lock: sensor.demo_central_locking_status
+  windows: cover.demo_windows
+  trunk: cover.demo_trunk
+  charge_port: binary_sensor.demo_charge_port
+  sentry: switch.demo_sentry_mode
+  climate: climate.demo_climate
+```
+
 ## 先选上游
 
 先在 HA 中安装并登录其中一个上游，确认它生成了车辆设备。Zeekr Plus 是附加集成，可以与上游同时使用。

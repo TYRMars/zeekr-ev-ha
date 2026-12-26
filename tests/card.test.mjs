@@ -6,13 +6,13 @@ const { window } = new JSDOM("<!doctype html><body></body>", {
 });
 Object.assign(globalThis, {
   window,
+  CustomEvent: window.CustomEvent,
   document: window.document,
   HTMLElement: window.HTMLElement,
   customElements: window.customElements,
 });
-const { LiveView } = await import(
-  "../custom_components/zeekr_plus/www/zeekr-plus.js"
-);
+const { LiveView } =
+  await import("../custom_components/zeekr_plus/www/zeekr-plus.js");
 const data = {
   zeekr_plus: true,
   source: "online",
@@ -186,4 +186,92 @@ test("8X layout renders local artwork, exact energy totals and no invented trip 
   card.setConfig({ title: "极氪 7X" });
   assert.equal(root.querySelector(".car"), null);
   assert.match(root.querySelector(".range").textContent, /预计续航/);
+});
+
+const measure = (state, unit) => ({
+  state: String(state),
+  attributes: { unit_of_measurement: unit },
+});
+test("tire positions, conversions, missing data and changes without a new main state", () => {
+  const { hass, calls } = fixture();
+  const card = document.createElement("zeekr-plus-card");
+  card.setConfig({});
+  const states = {
+    ...hass.states,
+    "sensor.zeekr_a_tire_pressure_front_left": measure(268, "cbar"),
+    "sensor.zeekr_a_tire_pressure_front_right": measure(2.69, "bar"),
+    "sensor.zeekr_a_tire_pressure_rear_left": measure(39, "psi"),
+    "sensor.zeekr_a_tire_pressure_rear_right": measure("unavailable", "kPa"),
+    "sensor.zeekr_a_tire_temperature_rear_right": measure(50, "°F"),
+    "switch.zeekr_a_sentry_mode": measure("off", ""),
+  };
+  card.hass = { ...hass, states };
+  const q = (s) => card.shadowRoot.querySelector(s);
+  assert.deepEqual(
+    [...card.shadowRoot.querySelectorAll(".wheel b")].map(
+      (el) => el.textContent,
+    ),
+    ["268", "269", "269", "—"],
+  );
+  assert.equal(q(".rear_right .temp span").textContent, "10 °C");
+  assert.equal(q(".front_right .temp span").textContent, "— °C");
+  assert.equal(q(".switches button, .switches input, .switches a"), null);
+  assert.equal(q("[data-key=sentry] span").textContent, "已关");
+  assert.equal(q("[data-key=windows] span").textContent, "未知");
+  card.hass = {
+    ...hass,
+    states: {
+      ...states,
+      "sensor.zeekr_a_tire_pressure_rear_right": measure(260, "kPa"),
+    },
+  };
+  assert.equal(q(".rear_right b").textContent, "260");
+  assert.deepEqual(calls, []);
+});
+test("tire and switch fields never mix two vehicles or guess unclear readings", () => {
+  const { hass } = fixture();
+  const card = document.createElement("zeekr-plus-card");
+  const id = "sensor.zeekr_one_tire_pressure_front_left";
+  const states = {
+    ...hass.states,
+    [id]: measure(255, "kPa"),
+    "sensor.zeekr_two_tire_pressure_rear_left": measure(270, "kPa"),
+    "switch.zeekr_two_sentry_mode": measure("on", ""),
+  };
+  card.setConfig({});
+  card.hass = { ...hass, states };
+  const q = (s) => card.shadowRoot.querySelector(s);
+  assert.equal(q(".front_left b").textContent, "—");
+  assert.equal(q("[data-key=sentry] span").textContent, "未知");
+  card.setConfig({ tires: { front_left: { pressure: id, temperature: id } } });
+  assert.equal(q(".front_left b").textContent, "255");
+  assert.equal(q(".front_left .temp span").textContent, "— °C");
+  assert.equal(q(".rear_left b").textContent, "—");
+});
+test("editor permits local artwork and preserves entity bindings across model changes", () => {
+  const Editor = customElements.get("zeekr-plus-card");
+  const editor = Editor.getConfigElement();
+  const config = {
+    entity: "sensor.mock",
+    model: "8X",
+    vehicle_image: "/local/mine.webp",
+    top_image: "https://example.com/vehicle.png",
+    tires: { front_left: { pressure: "sensor.lf" } },
+  };
+  editor.setConfig(config);
+  const root = editor.shadowRoot;
+  assert.equal(root.querySelectorAll("img").length, 1);
+  assert.equal(
+    root.querySelector("img").getAttribute("src"),
+    "/local/mine.webp",
+  );
+  let value;
+  editor.addEventListener("config-changed", (e) => (value = e.detail.config));
+  const picker = root.querySelector("select");
+  picker.value = "7X";
+  picker.dispatchEvent(new window.Event("change"));
+  assert.equal(value.model, "7X");
+  assert.equal(value.entity, config.entity);
+  assert.deepEqual(value.tires, config.tires);
+  assert.equal(value.vehicle_image, undefined);
 });

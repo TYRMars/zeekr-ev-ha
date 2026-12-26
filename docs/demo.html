@@ -34,6 +34,19 @@ const attributes = {
   report_fetched:"2026-04-28T17:00:00",home_date:"2026-04-27",charge_date:"2026-04-27",
   home_kwh:265,charge_kwh:180,total_kwh:445,valley_pct:80,charge_cost:64.8,home_cost_per_100km:5.06
 };
-card.hass={user:{is_admin:false},states:{"sensor.demo":{state:"online",attributes}}};
+const states={"sensor.demo":{state:"online",attributes}};
+["front_left","front_right","rear_left","rear_right"].forEach((pos,i)=>{
+  states["sensor.zeekr_demo_tire_pressure_"+pos]={state:String([265,268,271,270][i]),attributes:{unit_of_measurement:"kPa"}};
+  states["sensor.zeekr_demo_tire_temperature_"+pos]={state:String([18,19,16,17][i]),attributes:{unit_of_measurement:"°C"}};
+});
+for(const [id,state] of Object.entries({
+ "sensor.zeekr_demo_central_locking_status":"locked",
+ "cover.zeekr_demo_windows":"closed",
+ "cover.zeekr_demo_trunk":"closed",
+ "binary_sensor.zeekr_demo_charge_port":"open",
+ "switch.zeekr_demo_sentry_mode":"on",
+ "climate.zeekr_demo_climate":"off",
+}))states[id]={state,attributes:{}};
+card.hass={user:{is_admin:false},states};
 </script>
 </html>
