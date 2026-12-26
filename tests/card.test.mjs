@@ -160,3 +160,30 @@ test("viewer and unavailable source never display the playback button", () => {
   assert.equal(card.shadowRoot.querySelector("#player").hidden, true);
   assert.match(card.shadowRoot.textContent, /请选择/);
 });
+
+test("8X layout renders local artwork, exact energy totals and no invented trip data", () => {
+  const card = document.createElement("zeekr-plus-card");
+  card.setConfig({ title: "极氪 8X" });
+  const attrs = {
+    ...data,
+    history: {},
+    report_status: "error",
+    total_kwh: 123.45,
+    home_kwh: 78.02,
+    charge_kwh: 45.43,
+    charge_cost: undefined,
+  };
+  card.hass = {
+    user: { is_admin: false },
+    states: { "sensor.mock": { state: "online", attributes: attrs } },
+  };
+  const root = card.shadowRoot;
+  assert.match(root.querySelector(".car img").src, /^data:image\/webp;base64,/);
+  assert.match(root.querySelector(".range").textContent, /纯电续航/);
+  assert.match(root.querySelector(".total").textContent, /123.45/);
+  assert.match(root.querySelector(".empty").textContent, /查询失败/);
+  assert.doesNotMatch(root.querySelector("main").textContent, /家充估费/);
+  card.setConfig({ title: "极氪 7X" });
+  assert.equal(root.querySelector(".car"), null);
+  assert.match(root.querySelector(".range").textContent, /预计续航/);
+});

@@ -2,28 +2,27 @@
 <html lang="zh-Hans">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'">
 <title>Zeekr Plus · 离线演示</title>
 <style>
-  body {margin:0; background:#09121e; color:#eef6ff; font:15px/1.65 system-ui,sans-serif}
-  article {max-width:820px; margin:5vh auto; padding:0 14px}
+  body {margin:0; background:#0c0d0f; color:#fafafa; font:15px/1.65 system-ui,sans-serif}
+  article {max-width:820px; margin:22px auto; padding:0 10px}
   h1 {font-size:clamp(24px,5vw,34px); font-weight:600; letter-spacing:-1px; margin:0}
-  p {color:#b0c2d6; margin:5px 0 22px}
-  b {color:#72e1cd; font-size:12px; letter-spacing:2px}
+  p {color:#babdc5; margin:5px 0 22px}
+  b {color:#b4b6bb; font-size:12px; letter-spacing:2px}
 </style>
 <article>
-  <b>HOME ASSISTANT　 /　 离线演示</b>
-  <h1>Zeekr Plus</h1>
-  <p>试着切换行程月份。下方均为虚构数据，家庭用电始终展示本月，演示不会连接车辆或摄像头。</p>
+  <b>ZEEKR PLUS　 /　 模拟数据</b>
+  <p>切换月份可查看示例行程。演示不会连接车辆。</p>
   <zeekr-plus-card></zeekr-plus-card>
 </article>
 <script type="module">
 import "../custom_components/zeekr_plus/www/zeekr-plus.js";
 const card = document.querySelector("zeekr-plus-card");
-card.setConfig({title:"示例车辆"});
+card.setConfig({title:"极氪 8X"});
 const attributes = {
   zeekr_plus:true, video_enabled:false, source:"online",
-  soc:76, range_km:352, charging:true, plugged:true, kw:6.86, amps:31.2,
+  soc:82, range_km:352, charging:true, plugged:true, kw:6.86, amps:31.2,
   minutes_left:84, temperature:21.5, odometer:12608,
   period:"2026-04", previous_period:"2026-03",
   history:{
