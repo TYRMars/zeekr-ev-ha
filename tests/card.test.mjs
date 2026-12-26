@@ -390,3 +390,101 @@ test("editor switches language, clears unavailable paint and accepts local uploa
     editor.remove();
   }
 });
+test("inherit uploaded images, isolate vehicles and drop stale photo replies", async () => {
+  const { hass } = fixture(),
+    reqs = [],
+    responses = [];
+  hass.callWS = (req) => {
+    reqs.push(req);
+    return new Promise((resolve) => responses.push(resolve));
+  };
+  const state = (model, paint, revision) => ({
+    state: "online",
+    attributes: { ...data, appearance: { model, paint, revision } },
+  });
+  hass.states["sensor.plus"] = state("8X", "white", "rev-a");
+  const card = document.createElement("zeekr-plus-card");
+  card.setConfig({});
+  card.hass = hass;
+  const root = card.shadowRoot;
+  assert.match(root.textContent, /极氪 8X/);
+  assert.equal(root.querySelectorAll("img").length, 0);
+  card.hass = hass;
+  assert.deepEqual(reqs, [
+    { type: "zeekr_plus/photos", entity_id: "sensor.plus" },
+  ]);
+  hass.states["sensor.plus"] = state("7X", "local", "rev-b");
+  card.hass = hass;
+  responses[0]({ vehicle_image: "/local/old.png" });
+  await Promise.resolve();
+  assert.equal(root.querySelectorAll("img").length, 0);
+  responses[1]({
+    vehicle_image: "/local/new.webp",
+    top_image: "/local/top.webp",
+  });
+  await Promise.resolve();
+  assert.match(root.textContent, /极氪 7X/);
+  assert.deepEqual(
+    Array.from(root.querySelectorAll("img"), (x) => x.getAttribute("src")),
+    ["/local/new.webp", "/local/top.webp"],
+  );
+  card.setConfig({ model: "001" });
+  assert.equal(root.querySelectorAll("img").length, 0);
+  card.setConfig({ official_color: "black" });
+  assert.match(root.querySelector("img").src, /zeekrlife/);
+  card.setConfig({ vehicle_image: "/local/mine.webp" });
+  assert.equal(
+    root.querySelector("img").getAttribute("src"),
+    "/local/mine.webp",
+  );
+  card.hass = { ...hass, user: { id: "another" } };
+  assert.doesNotMatch(root.innerHTML, /local\/top/);
+  assert.ok(reqs.every((r) => r.type === "zeekr_plus/photos"));
+});
+test("editor inherits defaults without copying them into dashboard YAML", () => {
+  const { hass, calls } = fixture();
+  hass.states["sensor.plus"].attributes = {
+    ...data,
+    appearance: { model: "009", paint: "white" },
+  };
+  const cls = customElements.get("zeekr-plus-card"),
+    editor = cls.getConfigElement();
+  editor.hass = hass;
+  editor.setConfig({
+    language: "en",
+    entity: "sensor.plus",
+    model: "007",
+    title: "Family",
+    local_only: true,
+  });
+  let value;
+  editor.addEventListener("config-changed", (e) => (value = e.detail.config));
+  const root = editor.shadowRoot;
+  root.querySelector("#inherit").click();
+  assert.deepEqual(value, {
+    language: "en",
+    entity: "sensor.plus",
+    title: "Family",
+  });
+  assert.equal(root.querySelector("#model").value, "009");
+  assert.match(root.querySelector("img").src, /zeekrlife/);
+  root.querySelector('[data-paint=""]').click();
+  assert.equal(root.querySelector("img"), null);
+  const multi = {
+    ...hass,
+    states: {
+      ...hass.states,
+      "sensor.b": {
+        attributes: { ...data, appearance: { model: "001", paint: "local" } },
+      },
+    },
+  };
+  assert.deepEqual(cls.getStubConfig(multi), {});
+  editor.hass = multi;
+  const sel = root.querySelector("#entity");
+  sel.value = "sensor.b";
+  sel.dispatchEvent(new window.Event("change"));
+  assert.equal(value.entity, "sensor.b");
+  assert.equal(root.querySelector("#model").value, "001");
+  assert.deepEqual(calls, []);
+});

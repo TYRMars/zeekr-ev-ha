@@ -31,12 +31,12 @@ const applyConfig=config=>{
   document.querySelector("#intro").textContent=zh?"不连接车辆。仅在选择车色后联网加载官网图片。":"No vehicle connection. Official photos load only when you choose a color.";
   card.setConfig(config);
 };
-const initial={model:"8X",language:location.hash==="#zh"?"zh-Hans":"en"};
+const initial={language:location.hash==="#zh"?"zh-Hans":"en"};
 editor.setConfig(initial);
 applyConfig(initial);
 editor.addEventListener("config-changed",e=>applyConfig(e.detail.config));
 const attributes = {
-  zeekr_plus:true, video_enabled:false, source:"online",
+  zeekr_plus:true, appearance:{model:"8X",paint:"local"}, video_enabled:false, source:"online",
   soc:82, range_km:352, charging:true, plugged:true, kw:6.86, amps:31.2,
   minutes_left:84, temperature:21.5, odometer:12608,
   period:"2026-04", previous_period:"2026-03",
@@ -62,6 +62,6 @@ for(const [id,state] of Object.entries({
  "switch.zeekr_demo_sentry_mode":"on",
  "climate.zeekr_demo_climate":"off",
 }))states[id]={state,attributes:{}};
-card.hass={user:{is_admin:false},states};
+editor.hass=card.hass={user:{is_admin:false},states};
 </script>
 </html>

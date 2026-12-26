@@ -4,6 +4,7 @@ from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from .appearance import summary
 from .const import DOMAIN
 
 # No delayed monthly snapshots are advertised as continuously accumulating meters.
@@ -54,6 +55,8 @@ class PlusSensor(CoordinatorEntity, SensorEntity):
     def __init__(self, entry, key):
         super().__init__(entry.runtime_data)
         self.key = key
+        profile = entry.options.get("appearance")
+        self.appearance = summary(profile) if key == "source" and profile else None
         self.entry_id = entry.entry_id
         self._attr_unique_id = f"{entry.entry_id}_{key}"
         self._attr_translation_key = key
@@ -82,6 +85,7 @@ class PlusSensor(CoordinatorEntity, SensorEntity):
             return {
                 "zeekr_plus": True,
                 "plus_entry": self.entry_id,
+                **({"appearance": self.appearance} if self.appearance else {}),
                 **self.coordinator.data,
             }
         return None

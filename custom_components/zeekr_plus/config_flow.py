@@ -4,7 +4,9 @@ import probatio as vol
 from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers import selector as sel
+from PIL import Image
 
+from .appearance import PHOTOS, SLOTS, consume, default_model
 from .const import DOMAIN, METERS, SOURCES
 from .model import mapping, number
 from .source import identity
@@ -55,29 +57,134 @@ def validate(hass, data, domain):
     return None
 
 
-class PlusFlow(config_entries.ConfigFlow, domain=DOMAIN):
+def dropdown(items):
+    return sel.SelectSelector(
+        sel.SelectSelectorConfig(
+            options=items, translation_key="model", mode=sel.SelectSelectorMode.DROPDOWN
+        )
+    )
+
+
+class AppearanceSteps:
+    """Shared by the first setup and the per-entry options flow."""
+
+    async def async_step_model(self, user_input=None):
+        if user_input is None:
+            detected = default_model(self.hass, self.vehicle)
+            current = self.previous.get("appearance", {}).get("model", detected)
+            return self.async_show_form(
+                step_id="model",
+                data_schema=vol.Schema(
+                    {vol.Required("model", default=current): dropdown([*PHOTOS, "custom"])}
+                ),
+            )
+        model = user_input["model"]
+        previous = self.previous.get("appearance", {})
+        self.profile = dict(previous) if model == previous.get("model") else {"model": model}
+        return await self.async_step_paint()
+
+    async def async_step_paint(self, user_input=None):
+        choices = ["local", *PHOTOS.get(self.profile["model"], {})]
+        if user_input is None or user_input.get("paint") not in choices:
+            return self.async_show_form(
+                step_id="paint",
+                data_schema=vol.Schema(
+                    {
+                        vol.Required(
+                            "paint", default=self.profile.get("paint", "local")
+                        ): sel.SelectSelector(
+                            sel.SelectSelectorConfig(
+                                options=choices,
+                                translation_key="paint",
+                                mode=sel.SelectSelectorMode.LIST,
+                            )
+                        )
+                    }
+                ),
+            )
+        self.profile["paint"] = user_input["paint"]
+        return await self.async_step_images()
+
+    async def async_step_images(self, user_input=None):
+        errors = {}
+        if user_input is not None:
+            candidate = dict(self.profile)
+            for slot in SLOTS:
+                if upload := user_input.get(slot):
+                    try:
+                        candidate[slot] = await self.hass.async_add_executor_job(
+                            consume, self.hass, upload
+                        )
+                    except (
+                        OSError,
+                        ValueError,
+                        KeyError,
+                        SyntaxError,
+                        Image.DecompressionBombError,
+                    ):
+                        errors[slot] = "image"
+                elif user_input.get("remove_" + slot):
+                    candidate.pop(slot, None)
+            if not errors:
+                self.profile = candidate
+                return await self.async_step_features()
+        schema = {}
+        for slot in SLOTS:
+            schema[vol.Optional(slot)] = sel.FileSelector(
+                sel.FileSelectorConfig(accept="image/jpeg,image/png,image/webp")
+            )
+            if self.profile.get(slot):
+                schema[vol.Optional("remove_" + slot, default=False)] = bool
+        photo = PHOTOS.get(self.profile["model"], {}).get(self.profile["paint"])
+        return self.async_show_form(
+            step_id="images",
+            data_schema=vol.Schema(schema),
+            description_placeholders={"preview": f"![Zeekr]({photo})" if photo else ""},
+            errors=errors,
+        )
+
+    async def async_step_features(self, user_input=None):
+        errors = {}
+        if user_input is not None:
+            ref = identity(self.hass, self.vehicle)
+            if not ref:
+                return self.async_abort(reason="vehicle_missing")
+            issue = validate(self.hass, user_input, ref[0])
+            if not issue:
+                options = {**self.previous, **user_input, "appearance": self.profile}
+                for field in (*METERS, "rate", "off_peak", "mapping"):
+                    if field not in user_input:
+                        options.pop(field, None)
+                if isinstance(self, config_entries.ConfigFlow):
+                    self._abort_if_unique_id_configured()
+                    return self.async_create_entry(
+                        title=self.title, data={"vehicle": self.vehicle}, options=options
+                    )
+                return self.async_create_entry(title="", data=options)
+            errors["base"] = issue
+        return self.async_show_form(
+            step_id="features",
+            data_schema=vol.Schema(
+                preferences(self.previous if user_input is None else user_input)
+            ),
+            errors=errors,
+        )
+
+
+class PlusFlow(AppearanceSteps, config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
     async def async_step_user(self, user_input=None):
         errors = {}
         if user_input is not None:
-            device_id = user_input["vehicle"]
-            ref = identity(self.hass, device_id)
-            if ref:
-                await self.async_set_unique_id(device_id)
+            self.vehicle = user_input["vehicle"]
+            if identity(self.hass, self.vehicle):
+                await self.async_set_unique_id(self.vehicle)
                 self._abort_if_unique_id_configured()
-                issue = validate(self.hass, user_input, ref[0])
-                if issue is None:
-                    return self.async_create_entry(
-                        title=user_input["name"].strip() or "Zeekr Plus",
-                        data={"vehicle": device_id},
-                        options={
-                            k: v for k, v in user_input.items() if k not in ("vehicle", "name")
-                        },
-                    )
-                errors["base"] = issue
-            else:
-                errors["base"] = "vehicle"
+                self.previous = {}
+                self.title = user_input["name"].strip() or "Zeekr Plus"
+                return await self.async_step_model()
+            errors["base"] = "vehicle"
         return self.async_show_form(
             step_id="user",
             data_schema=vol.Schema(
@@ -86,7 +193,6 @@ class PlusFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         sel.DeviceSelectorConfig(filter=[{"integration": d} for d in SOURCES])
                     ),
                     vol.Required("name", default="Zeekr Plus"): str,
-                    **preferences(user_input or {}),
                 }
             ),
             errors=errors,
@@ -98,19 +204,8 @@ class PlusFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return PlusOptions()
 
 
-class PlusOptions(config_entries.OptionsFlowWithReload):
+class PlusOptions(AppearanceSteps, config_entries.OptionsFlowWithReload):
     async def async_step_init(self, user_input=None):
-        errors = {}
-        if user_input is not None:
-            ref = identity(self.hass, self.config_entry.data["vehicle"])
-            issue = validate(self.hass, user_input, ref[0]) if ref else "vehicle"
-            if issue is None:
-                return self.async_create_entry(title="", data=user_input)
-            errors["base"] = issue
-        return self.async_show_form(
-            step_id="init",
-            data_schema=vol.Schema(
-                preferences(user_input if user_input is not None else self.config_entry.options)
-            ),
-            errors=errors,
-        )
+        self.vehicle = self.config_entry.data["vehicle"]
+        self.previous = self.config_entry.options
+        return await self.async_step_model(user_input)

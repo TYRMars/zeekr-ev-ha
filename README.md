@@ -23,15 +23,12 @@ Check your Zeekr’s range, tire pressure, monthly trips and charging costs on o
 
 1. Install one of the integrations below. Sign in there and check that your vehicle appears in Home Assistant. Zeekr Plus uses that connection.
 2. Back up Home Assistant. Copy the entire [zeekr_plus](custom_components/zeekr_plus) directory into `/config/custom_components/` and check for `/config/custom_components/zeekr_plus/manifest.json`. HACS custom repository installation under **Integration** is unverified.
-3. Restart Home Assistant Core. Go to **Settings → Devices & services → Add integration → Zeekr Plus** and choose the vehicle. Leave optional features off while checking the setup.
-4. Add `/zeekr_plus/zeekr-plus.js?v=0.1.0-photos` as a **JavaScript module** under **Settings → Dashboards → Resources**. Enable advanced mode in your profile if needed. If upgrading, edit the existing resource URL, then refresh the browser.
+3. Restart Home Assistant Core. Go to **Settings → Devices & services → Add integration → Zeekr Plus** and follow the five steps below.
+4. Add `/zeekr_plus/zeekr-plus.js?v=0.2.0` as a **JavaScript module** under **Settings → Dashboards → Resources**. Enable advanced mode in your profile if needed. If upgrading, edit the existing resource URL, then refresh the browser.
 5. Add a **Zeekr Plus** card or paste the example below into a manual card. For multiple cars, specify the vehicle data sensor whose attributes include `zeekr_plus: true`.
 
 ```yaml
 type: custom:zeekr-plus-card
-model: "8X"
-language: en
-official_color: white
 # entity: sensor.example_vehicle_data
 ```
 
@@ -42,9 +39,25 @@ official_color: white
 
 These links point to the interface revisions used in development. Choose the first integration if you need reports or video. Meter readings work independently.
 
+## Set up a vehicle once
+
+| Step | What to choose |
+| --- | --- |
+| Vehicle | Pick an existing vehicle device and give this entry a name. |
+| Model | Confirm the suggestion from the HA device registry or choose **Custom**. The suggestion uses local metadata only. |
+| Exterior color | **Local only** is the default. Select a verified black or white preset to preview an official image in the next step. |
+| Vehicle photos | Optionally upload the exterior and a top view, front facing up. A custom exterior takes priority over the preset. |
+| Meters and optional features | Choose meters and rates if needed. Leave reports and video off unless you want them. |
+
+**Already installed?** Use **Settings → Devices & services → Zeekr Plus → Configure** for that vehicle. No need to delete the entry. Leave uploads empty to keep saved images, tick Remove to clear one, or select a replacement. Saving a different model clears the previous model’s photos. Changing the appearance never changes the upstream vehicle. Saving options reloads the entry and can refresh enabled reports.
+
+**Cards inherit by default.** A card can override either image or the color. A different model ignores both inherited photos. Select **Use integration defaults** in the card editor to clear appearance overrides and keep your title, language and sensor bindings. For multiple vehicles, choose a vehicle data sensor in the editor or set `entity` in YAML.
+
+**Photo storage.** For integration uploads, use a single-frame JPEG, PNG or WebP up to 8 MB and 16 MP. HA removes metadata, scales to a maximum of 1,200 px and stores compressed WebP images in that entry’s options. Compress further if rejected. Anyone with read access to its vehicle data sensor can view the images. Only the model, color and a photo revision appear in state history. Backups may contain the images. Card-only uploads are stored separately in the dashboard.
+
 ## Models and colors
 
-Open the card editor, choose **Model**, then **Black** or **White**. Preview and save. Changing the model keeps your entity bindings, clears uploaded images and retains the color only if it exists for the new model. The card follows Home Assistant’s language with English as the fallback. Select **English** or **简体中文** to override it.
+To override just one card, open its editor, choose **Model**, then **Black** or **White**. Preview and save. Changing the model keeps your entity bindings, clears uploaded images and retains the color only if it exists for the new model. The card follows Home Assistant’s language with English as the fallback. Select **English** or **简体中文** to override it.
 
 | Model & official source | Black | White |
 | --- | --- | --- |
@@ -60,7 +73,7 @@ Open the card editor, choose **Model**, then **Black** or **White**. Preview and
 There are 14 verified exterior images across eight models. White is unavailable for 007 and 007 GT. The X uses Zeekr Europe imagery. The other seven use the Chinese configurator. Model year, trim and wheels may differ from your car. Quote numeric model names such as `"001"` in YAML to preserve leading zeros.
 
 - **Official photos** are opt-in. Selecting a color lets the viewer’s browser load that image from Zeekr’s CDN or DatoCMS. The host receives the network address and requested image path. The card sends no vehicle identifier, account or sensor data with the image. This repository links to vendor artwork. The MIT license excludes that artwork.
-- **Your own photos** are available under **Local**. Upload an exterior image and an optional top view with the front facing up. Use JPEG, PNG or WebP files up to 8 MB each. The browser resizes uploads for storage in the HA dashboard configuration. Compress large images if needed. Without a top view, four tiles show the tire readings.
+- **Card-only photos** are available under **Local**. Upload an exterior image and an optional top view with the front facing up. Use JPEG, PNG or WebP files up to 8 MB each. The browser resizes uploads for storage in the HA dashboard configuration. Compress large images if needed. Without a top view, four tiles show the tire readings.
 - **Offline use** works with uploads or YAML paths such as `vehicle_image: /local/my-car.webp` and `top_image: /local/my-roof.png`. Local exterior images take precedence. Official links can change. Use images you have permission to use and remove location, plates and personal details first.
 
 ## Tire pressure and vehicle status
@@ -131,6 +144,6 @@ npm test
 python tools/package.py
 ```
 
-Open `dist/Zeekr-Plus-Demo.html` to try model selection, language switching, local uploads and monthly reports with synthetic data. No account is required. Only selecting an official color requests a remote photo. The manual installation archive is `dist/zeekr-plus-0.1.0.zip`. Upstream software and video SDKs are distributed separately under their own licenses.
+Open `dist/Zeekr-Plus-Demo.html` to try model selection, language switching, local uploads and monthly reports with synthetic data. No account is required. Only selecting an official color requests a remote photo. The manual installation archive is `dist/zeekr-plus-0.2.0.zip`. Upstream software and video SDKs are distributed separately under their own licenses.
 
 [MIT License](LICENSE)

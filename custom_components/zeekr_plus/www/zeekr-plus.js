@@ -394,7 +394,6 @@ header{padding:22px 20px 0;background:radial-gradient(ellipse at 50% 48%,#414449
 @media(prefers-reduced-motion:reduce){select,button{transition:none}}
 `;
 
-// Embedded artwork keeps this a self-contained, offline HA resource.
 // Public product-page references only. No vendor artwork is shipped with the card.
 const officialPhotos = {
   "8X": {
@@ -673,6 +672,72 @@ function wheelPanel(wheels, src, zh) {
   </section>`;
 }
 
+function sources(h) {
+  return Object.keys(h?.states || {}).filter(
+    (id) => h.states[id]?.attributes?.zeekr_plus === true,
+  );
+}
+function profileSource(h, cfg) {
+  const ids = cfg.entity ? [cfg.entity] : sources(h);
+  const id = ids.length === 1 ? ids[0] : "";
+  const state = h?.states?.[id];
+  const attrs =
+    state?.state !== "unavailable" && state?.attributes?.zeekr_plus === true
+      ? state.attributes
+      : null;
+  const profile = attrs?.appearance;
+  const key = JSON.stringify([
+    h?.user?.id,
+    id,
+    attrs?.plus_entry,
+    profile?.model,
+    profile?.paint,
+    profile?.revision,
+  ]);
+  return { id, profile, key };
+}
+// Only fetch stored HA artwork. Discard late replies after an account or vehicle change.
+function appearance(host, redraw) {
+  const h = host._hass,
+    cfg = host.config;
+  const { id, profile, key } = profileSource(h, cfg);
+  if (
+    host.pictures?.key !== key ||
+    host.pictures?.connection !== h?.connection
+  ) {
+    const cache = (host.pictures = { key, connection: h?.connection });
+    if (profile?.revision && h?.callWS) {
+      h.callWS({ type: "zeekr_plus/photos", entity_id: id }).then(
+        (files) => {
+          if (host.pictures !== cache) return;
+          cache.files = files;
+          redraw();
+        },
+        () => {
+          if (host.pictures === cache) cache.failed = true;
+        },
+      );
+    }
+  }
+  if (
+    !profile ||
+    cfg.custom_model ||
+    (cfg.model && cfg.model !== profile.model)
+  )
+    return cfg;
+  const files = host.pictures.files;
+  const paint =
+    cfg.local_only || (profile.revision && !files) ? "" : profile.paint;
+  return {
+    ...cfg,
+    model: profile.model === "custom" ? "" : profile.model,
+    official_color: cfg.official_color || paint,
+    vehicle_image:
+      cfg.vehicle_image || (!cfg.official_color && files?.vehicle_image) || "",
+    top_image: cfg.top_image || files?.top_image || "",
+  };
+}
+
 // Images are chosen locally. The official configurator opens only on a user click.
 class PlusCardEditor extends HTMLElement {
   constructor() {
@@ -698,12 +763,20 @@ class PlusCardEditor extends HTMLElement {
     this.render();
   }
   set hass(h) {
-    const before = chinese(this.config, this._hass);
+    const before = chinese(this.config, this._hass),
+      old = this._hass;
     this._hass = h;
-    if (this.config && before !== chinese(this.config, h)) this.render();
+    if (
+      this.config &&
+      (before !== chinese(this.config, h) ||
+        this.pictures?.key !== profileSource(h, this.config).key ||
+        old?.connection !== h.connection ||
+        sources(old).join() !== sources(h).join())
+    )
+      this.render();
   }
   render() {
-    const c = this.config,
+    const c = appearance(this, () => this.render()),
       zh = chinese(c, this._hass),
       selected = modelOf(c),
       photos = photosFor(c);
@@ -716,7 +789,7 @@ class PlusCardEditor extends HTMLElement {
       return `<fieldset><legend>${label}</legend>
       ${src ? photoMarkup(src, label) : "<p>" + (field === "top_image" ? text("Front facing up", "车头朝上") : text("No photo selected", "未选车图")) + "</p>"}
       <label class="upload">${text("Upload image", "上传图片")}<input type="file" data-field="${field}" accept="image/png,image/jpeg,image/webp" aria-label="${label}"></label>
-      ${c[field] ? '<button type="button" data-reset="' + field + '">' + text("Remove upload", "移除上传图片") + "</button>" : ""}
+      ${this.config[field] ? '<button type="button" data-reset="' + field + '">' + text("Remove upload", "移除上传图片") + "</button>" : ""}
       </fieldset>`;
     };
     const root = this.shadowRoot;
@@ -747,6 +820,21 @@ class PlusCardEditor extends HTMLElement {
     fieldset p{display:grid;place-content:center}
     .row>*{min-width:0}button,input,select{min-width:0}.upload{font-size:13px}
     </style>
+    ${
+      sources(this._hass).length > 1
+        ? `<label style="margin-bottom:12px">${text("Vehicle data", "车况数据")}<select id="entity">${option("", text("Choose a vehicle", "请选择车辆"), c.entity || "")}${sources(
+            this._hass,
+          )
+            .map((id) =>
+              option(
+                id,
+                this._hass.states[id].attributes.friendly_name || id,
+                c.entity,
+              ),
+            )
+            .join("")}</select></label>`
+        : ""
+    }
     <div class="row"><label>${text("Model", "车型")}<select id="model">${option("", text("Custom", "自定义"), selected)}${[...models, ...(selected && !models.includes(selected) ? [selected] : [])].map((m) => option(m, m, selected)).join("")}</select></label>
     <label>${text("Language", "语言")}<select id="language">${option("", text("Home Assistant", "跟随 HA"), c.language || "")}${option("en", "English", c.language)}${option("zh-Hans", "简体中文", c.language)}</select></label></div>
     <label style="margin-top:10px">${text("Title", "标题")}<input type="text" value="${esc(c.title || "")}" placeholder="${selected ? esc(text("Zeekr ", "极氪 ") + selected) : text("My Zeekr", "我的极氪")}"></label>
@@ -755,8 +843,22 @@ class PlusCardEditor extends HTMLElement {
     ${photos.black && !photos.white ? "<p>" + text("Only black is verified for this model.", "该车型只确认了黑色官方图。") + "</p>" : ""}
     <div class="row">${art("vehicle_image", text("Exterior", "外观主图"))}${art("top_image", text("Top view", "胎压俯视图"))}</div>
     <p>${text("Use images you have permission to use. Uploads stay in your HA dashboard configuration. Changing models clears uploads and keeps entity bindings.", "仅使用有权使用的图片。上传文件随仪表盘配置保存在 HA。切换车型清空自选图，保留实体绑定。")}</p>
+    <button type="button" id="inherit">${text("Use integration defaults", "使用集成外观")}</button>
     <div role="alert"></div>`;
     guardPhotos(root, zh);
+    const defaults = {
+      model: "",
+      custom_model: false,
+      vehicle_image: "",
+      top_image: "",
+      official_color: "",
+      local_only: false,
+    };
+    root.querySelector("#inherit").onclick = () => this.commit(defaults);
+    const entityPicker = root.querySelector("#entity");
+    if (entityPicker)
+      entityPicker.onchange = (e) =>
+        this.commit({ ...defaults, entity: e.target.value });
     root.querySelector("#model").onchange = (e) => {
       const model = e.target.value;
       const defaultTitles = [
@@ -767,11 +869,15 @@ class PlusCardEditor extends HTMLElement {
         "Zeekr " + selected,
       ];
       const title = defaultTitles.includes(c.title) ? "" : c.title;
-      const color = photoFor({ model, official_color: c.official_color })
-        ? c.official_color
+      const color = photoFor({
+        model,
+        official_color: this.config.official_color,
+      })
+        ? this.config.official_color
         : "";
       this.commit({
         model,
+        custom_model: !model,
         title,
         official_color: color,
         vehicle_image: "",
@@ -785,8 +891,8 @@ class PlusCardEditor extends HTMLElement {
         const color = b.dataset.paint;
         this.commit(
           color
-            ? { official_color: color, vehicle_image: "" }
-            : { official_color: "" },
+            ? { official_color: color, vehicle_image: "", local_only: false }
+            : { official_color: "", local_only: true },
         );
       };
     root.querySelector("input[type=text]").onchange = (e) =>
@@ -843,10 +949,8 @@ export class ZeekrPlusCard extends HTMLElement {
     return document.createElement("zeekr-plus-card-editor");
   }
   static getStubConfig(hass) {
-    const entity = Object.keys(hass.states).find(
-      (id) => hass.states[id].attributes.zeekr_plus === true,
-    );
-    return entity ? { entity } : {};
+    const ids = sources(hass);
+    return ids.length === 1 ? { entity: ids[0] } : {};
   }
   constructor() {
     super();
@@ -935,7 +1039,13 @@ export class ZeekrPlusCard extends HTMLElement {
     const wheels = readWheels(h, this.config, this.wheelSlots);
     const switches = readSwitches(h, this.config, this.wheelSlots);
     const zh = chinese(this.config, h);
-    const signature = JSON.stringify([wheels, switches, zh]);
+    const signature = JSON.stringify([
+      wheels,
+      switches,
+      zh,
+      h.user?.id,
+      h.connection !== this.pictures?.connection,
+    ]);
     if (
       signature === this.wheelSignature &&
       this.lastState === source &&
@@ -970,6 +1080,7 @@ export class ZeekrPlusCard extends HTMLElement {
         : null;
     this.$("#player").hidden = !(this.data?.video_enabled && admin);
     if (!this.data) {
+      this.pictures = null;
       this.$("main").innerHTML =
         "<section>" +
         t("请选择一个可用的 Zeekr Plus 车况数据实体。多车时需指定 entity。") +
@@ -1013,17 +1124,20 @@ export class ZeekrPlusCard extends HTMLElement {
           : d.charging === false
             ? "未充电"
             : "充电状态未知";
+    const display = appearance(this, () => {
+      if (this.data) this.draw();
+    });
     const title = esc(
-      this.config.title ||
-        (this.config.model
-          ? (zh ? "极氪 " : "Zeekr ") + this.config.model
+      display.title ||
+        (display.model
+          ? (zh ? "极氪 " : "Zeekr ") + display.model
           : zh
             ? "我的极氪"
             : "My Zeekr"),
     );
-    const is8X = String(modelOf(this.config)).toUpperCase() === "8X";
-    const hero = artwork(this.config.vehicle_image) || photoFor(this.config);
-    const top = artwork(this.config.top_image);
+    const is8X = String(modelOf(display)).toUpperCase() === "8X";
+    const hero = artwork(display.vehicle_image) || photoFor(display);
+    const top = artwork(display.top_image);
     const hasReport = !!Object.keys(r).length;
     const hasSplit =
       Number.isFinite(d.total_kwh) &&

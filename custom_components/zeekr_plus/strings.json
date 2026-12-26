@@ -2,12 +2,34 @@
   "title": "Zeekr Plus",
   "config": {
     "step": {
-      "user": {
-        "title": "Zeekr Plus",
+      "model": {
+        "title": "Vehicle model",
+        "description": "Check the model suggested from the HA device. Choose custom if yours is missing. Changing model clears saved photos when you finish.",
+        "data": {
+          "model": "Model"
+        }
+      },
+      "paint": {
+        "title": "Exterior color",
+        "description": "Choose Local only to avoid external requests. Choosing a color loads the preview and card image from the official image host. Only verified colors are listed.",
+        "data": {
+          "paint": "Image source"
+        }
+      },
+      "images": {
+        "title": "Vehicle photos",
+        "description": "{preview}\n\nOptional JPEG, PNG or WebP, up to 8 MB and 16 MP. Uploads override exterior colors. Leave blank to keep existing photos. Anyone who can read this vehicle data sensor can view the images.",
+        "data": {
+          "vehicle_image": "Exterior",
+          "top_image": "Top view, front facing up",
+          "remove_vehicle_image": "Remove saved exterior",
+          "remove_top_image": "Remove saved top view"
+        }
+      },
+      "features": {
+        "title": "Meters and optional features",
         "description": "Meters and rates are optional. Use month-to-date values only. Enabling reports will query the cloud via the provider.",
         "data": {
-          "vehicle": "Existing Zeekr vehicle",
-          "name": "Display name",
           "house": "Household this month (kWh)",
           "charger": "Separate charger meter this month (kWh)",
           "valley": "Off-peak charging this month (kWh)",
@@ -17,6 +39,13 @@
           "video": "Allow manual admin video viewing (zeekr only, may wake the vehicle)",
           "mapping": "Custom report field mapping (optional JSON)"
         }
+      },
+      "user": {
+        "title": "Choose a vehicle",
+        "data": {
+          "vehicle": "Existing Zeekr vehicle",
+          "name": "Display name"
+        }
       }
     },
     "error": {
@@ -25,16 +54,42 @@
       "duplicate": "Select separate sensors.",
       "meter": "Choose valid kWh sensors.",
       "tariff": "A rate requires a charger meter. Off-peak rates also require off-peak energy and the standard rate.",
-      "mapping": "Enter a valid JSON field mapping as described in the documentation."
+      "mapping": "Enter a valid JSON field mapping as described in the documentation.",
+      "image": "Invalid or oversized image. Select the files again."
     },
     "abort": {
-      "already_configured": "This vehicle is already configured."
+      "already_configured": "This vehicle is already configured.",
+      "vehicle_missing": "The vehicle is no longer available."
     }
   },
   "options": {
     "step": {
-      "init": {
-        "title": "Zeekr Plus",
+      "model": {
+        "title": "Vehicle model",
+        "description": "Check the model suggested from the HA device. Choose custom if yours is missing. Changing model clears saved photos when you finish.",
+        "data": {
+          "model": "Model"
+        }
+      },
+      "paint": {
+        "title": "Exterior color",
+        "description": "Choose Local only to avoid external requests. Choosing a color loads the preview and card image from the official image host. Only verified colors are listed.",
+        "data": {
+          "paint": "Image source"
+        }
+      },
+      "images": {
+        "title": "Vehicle photos",
+        "description": "{preview}\n\nOptional JPEG, PNG or WebP, up to 8 MB and 16 MP. Uploads override exterior colors. Leave blank to keep existing photos. Anyone who can read this vehicle data sensor can view the images.",
+        "data": {
+          "vehicle_image": "Exterior",
+          "top_image": "Top view, front facing up",
+          "remove_vehicle_image": "Remove saved exterior",
+          "remove_top_image": "Remove saved top view"
+        }
+      },
+      "features": {
+        "title": "Meters and optional features",
         "description": "Meters and rates are optional. Use month-to-date values only. Enabling reports will query the cloud via the provider.",
         "data": {
           "house": "Household this month (kWh)",
@@ -54,7 +109,11 @@
       "duplicate": "Select separate sensors.",
       "meter": "Choose valid kWh sensors.",
       "tariff": "A rate requires a charger meter. Off-peak rates also require off-peak energy and the standard rate.",
-      "mapping": "Enter a valid JSON field mapping as described in the documentation."
+      "mapping": "Enter a valid JSON field mapping as described in the documentation.",
+      "image": "Invalid or oversized image. Select the files again."
+    },
+    "abort": {
+      "vehicle_missing": "The vehicle is no longer available."
     }
   },
   "entity": {
@@ -114,6 +173,28 @@
       },
       "home_cost_per_100km": {
         "name": "Monthly home charging cost per 100 km"
+      }
+    }
+  },
+  "selector": {
+    "paint": {
+      "options": {
+        "local": "Local only",
+        "white": "White",
+        "black": "Black"
+      }
+    },
+    "model": {
+      "options": {
+        "8X": "8X",
+        "7X": "7X",
+        "9X": "9X",
+        "001": "001",
+        "009": "009",
+        "X": "X",
+        "007": "007",
+        "007 GT": "007 GT",
+        "custom": "Custom"
       }
     }
   }

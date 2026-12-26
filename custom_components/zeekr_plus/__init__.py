@@ -9,6 +9,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import callback
 from homeassistant.helpers.storage import Store
 
+from .appearance import photo_request
 from .const import DOMAIN
 from .coordinator import VehicleCoordinator
 from .source import identity
@@ -49,6 +50,7 @@ async def async_setup(hass, config):
         ]
     )
     websocket_api.async_register_command(hass, video_target)
+    websocket_api.async_register_command(hass, photo_request)
     return True
 
 

@@ -2,12 +2,34 @@
   "title": "Zeekr Plus",
   "config": {
     "step": {
-      "user": {
-        "title": "Zeekr Plus",
+      "model": {
+        "title": "选择车型",
+        "description": "请核对从 HA 设备信息识别的车型。未列出时选 custom。更换车型后保存将清除原车型的上传图片。",
+        "data": {
+          "model": "车型"
+        }
+      },
+      "paint": {
+        "title": "选择车色",
+        "description": "仅本地不会请求外部图片。选车色后，预览和看板将从官网图片服务加载图片。只列出已核实的颜色。",
+        "data": {
+          "paint": "车图来源"
+        }
+      },
+      "images": {
+        "title": "车辆图片",
+        "description": "{preview}\n\n可选上传 JPG、PNG 或 WebP，单张不超过 8 MB、1600 万像素。上传主图优先于车色。留空保留旧图，能读取该车车况实体的用户可看图。",
+        "data": {
+          "vehicle_image": "外观主图",
+          "top_image": "胎压俯视图（车头朝上）",
+          "remove_vehicle_image": "移除已保存的主图",
+          "remove_top_image": "移除已保存的俯视图"
+        }
+      },
+      "features": {
+        "title": "电表与可选功能",
         "description": "电表和电价均可留空。只选本月累计值。启用月报后将通过上游集成查询云端。",
         "data": {
-          "vehicle": "已接入的极氪车辆",
-          "name": "显示名称",
           "house": "住宅本月累计用电量 (kWh)",
           "charger": "家充独立电表本月累计用电量 (kWh)",
           "valley": "家充本月谷电量 (kWh)",
@@ -17,6 +39,13 @@
           "video": "允许管理员手动观看哨兵视频（需 zeekr，可能唤醒车辆）",
           "mapping": "自定义月报字段映射 (JSON，可选)"
         }
+      },
+      "user": {
+        "title": "选择已接入车辆",
+        "data": {
+          "vehicle": "已接入的极氪车辆",
+          "name": "显示名称"
+        }
       }
     },
     "error": {
@@ -25,16 +54,42 @@
       "duplicate": "请选择不同的电表实体。",
       "meter": "请选择单位为 kWh 的有效传感器。",
       "tariff": "填写电价需选择家充电表。填写谷电价还需谷电量和非谷电价。",
-      "mapping": "请按项目说明填写有效的 JSON 字段映射。"
+      "mapping": "请按项目说明填写有效的 JSON 字段映射。",
+      "image": "图片格式不支持或过大，请重新选择图片文件。"
     },
     "abort": {
-      "already_configured": "该车辆已添加。"
+      "already_configured": "该车辆已添加。",
+      "vehicle_missing": "车辆已不可用。"
     }
   },
   "options": {
     "step": {
-      "init": {
-        "title": "Zeekr Plus",
+      "model": {
+        "title": "选择车型",
+        "description": "请核对从 HA 设备信息识别的车型。未列出时选 custom。更换车型后保存将清除原车型的上传图片。",
+        "data": {
+          "model": "车型"
+        }
+      },
+      "paint": {
+        "title": "选择车色",
+        "description": "仅本地不会请求外部图片。选车色后，预览和看板将从官网图片服务加载图片。只列出已核实的颜色。",
+        "data": {
+          "paint": "车图来源"
+        }
+      },
+      "images": {
+        "title": "车辆图片",
+        "description": "{preview}\n\n可选上传 JPG、PNG 或 WebP，单张不超过 8 MB、1600 万像素。上传主图优先于车色。留空保留旧图，能读取该车车况实体的用户可看图。",
+        "data": {
+          "vehicle_image": "外观主图",
+          "top_image": "胎压俯视图（车头朝上）",
+          "remove_vehicle_image": "移除已保存的主图",
+          "remove_top_image": "移除已保存的俯视图"
+        }
+      },
+      "features": {
+        "title": "电表与可选功能",
         "description": "电表和电价均可留空。只选本月累计值。启用月报后将通过上游集成查询云端。",
         "data": {
           "house": "住宅本月累计用电量 (kWh)",
@@ -54,7 +109,11 @@
       "duplicate": "请选择不同的电表实体。",
       "meter": "请选择单位为 kWh 的有效传感器。",
       "tariff": "填写电价需选择家充电表。填写谷电价还需谷电量和非谷电价。",
-      "mapping": "请按项目说明填写有效的 JSON 字段映射。"
+      "mapping": "请按项目说明填写有效的 JSON 字段映射。",
+      "image": "图片格式不支持或过大，请重新选择图片文件。"
+    },
+    "abort": {
+      "vehicle_missing": "车辆已不可用。"
     }
   },
   "entity": {
@@ -114,6 +173,28 @@
       },
       "home_cost_per_100km": {
         "name": "本月每百公里家充估费"
+      }
+    }
+  },
+  "selector": {
+    "paint": {
+      "options": {
+        "local": "仅本地",
+        "white": "白色",
+        "black": "黑色"
+      }
+    },
+    "model": {
+      "options": {
+        "8X": "8X",
+        "7X": "7X",
+        "9X": "9X",
+        "001": "001",
+        "009": "009",
+        "X": "X",
+        "007": "007",
+        "007 GT": "007 GT",
+        "custom": "自定义"
       }
     }
   }

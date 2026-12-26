@@ -12,7 +12,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from custom_components.zeekr_plus import video_target
-from custom_components.zeekr_plus.config_flow import PlusFlow, validate
+from custom_components.zeekr_plus.config_flow import PlusFlow, preferences, validate
 from custom_components.zeekr_plus.coordinator import VehicleCoordinator
 from custom_components.zeekr_plus.sensor import PlusSensor
 from custom_components.zeekr_plus.source import snapshot
@@ -62,8 +62,11 @@ async def test_guard():
 async def test_form():
     flow = PlusFlow()
     data = await flow.async_step_user()
-    assert data["data_schema"]({"vehicle": "a" * 32})["video"] is False
-    assert data["data_schema"]({"vehicle": "a" * 32})["monthly"] is False
+    import probatio as vol
+
+    assert data["data_schema"]({"vehicle": "a" * 32})["name"] == "Zeekr Plus"
+    defaults = vol.Schema(preferences({}))({})
+    assert defaults["video"] is defaults["monthly"] is False
     assert validate(None, dict(monthly=True, video=False), "zeekr_ev") == "provider"
     assert (
         validate(
@@ -144,9 +147,9 @@ def test_translations():
     for locale in ("zh-Hans", "en"):
         strings = json.loads((root / "translations" / (locale + ".json")).read_text())
         assert set(strings["entity"]["sensor"]) == set(SPECS)
-        assert set(strings["options"]["step"]["init"]["data"]) == (
-            set(strings["config"]["step"]["user"]["data"]) - {"vehicle", "name"}
-        )
+        for step in ("model", "paint", "images", "features"):
+            assert strings["options"]["step"][step] == strings["config"]["step"][step]
+        assert set(strings["selector"]["paint"]["options"]) == {"black", "white", "local"}
 
 
 async def test_video_target(sandbox):
@@ -192,7 +195,7 @@ async def test_install_and_remove(sandbox, tmp_path):
     provider = new_entry("zeekr", "test")
     hass.config_entries._entries[provider.entry_id] = provider
     car = dr.async_get(hass).async_get_or_create(
-        config_entry_id=provider.entry_id, identifiers={("zeekr", "MOCKCAR")}
+        config_entry_id=provider.entry_id, identifiers={("zeekr", "MOCKCAR")}, model="Zeekr 8X"
     )
     with patch.object(http, "async_setup", AsyncMock(return_value=True)):
         hass.http = Mock()
@@ -201,15 +204,119 @@ async def test_install_and_remove(sandbox, tmp_path):
         result = await hass.config_entries.flow.async_init(
             "zeekr_plus",
             context={"source": "user"},
-            data={"name": "Demo", "vehicle": car.id, "monthly": False, "video": False},
+            data={"name": "Demo", "vehicle": car.id},
         )
+        assert result["step_id"] == "model"
+        assert result["data_schema"]({})["model"] == "8X"
+        from homeassistant.components.file_upload import FileUploadData
+        from PIL import Image
+
+        from custom_components.zeekr_plus.appearance import photo_request
+
+        uid = "a" * 32
+        files = FileUploadData(tmp_path / "uploads", {uid: "roof.png"})
+        hass.data["file_upload"] = files
+        files.file_dir(uid).mkdir(parents=True)
+        Image.new("RGB", (40, 80), "white").save(files.file_path(uid))
+        for step, values in [
+            ("model", {"model": "8X"}),
+            ("paint", {"paint": "white"}),
+            ("images", {"top_image": uid}),
+            ("features", {"monthly": False, "video": False}),
+        ]:
+            assert result["step_id"] == step
+            if step == "images":
+                assert "https://" in result["description_placeholders"]["preview"]
+            result = await hass.config_entries.flow.async_configure(result["flow_id"], values)
         entry = result["result"]
+        profile = entry.options["appearance"]
+        assert profile["model"] == "8X" and profile["paint"] == "white"
+        assert profile["top_image"].startswith("data:image/webp;base64,")
+        assert uid not in files.files
         await hass.async_block_till_done()
         assert entry.state == config_entries.ConfigEntryState.LOADED
         assert (
             len([s for s in hass.states.async_all("sensor") if s.attributes.get("zeekr_plus")])
             == 1
         )
+        state = next(s for s in hass.states.async_all("sensor") if s.attributes.get("zeekr_plus"))
+        assert state.attributes["appearance"]["model"] == "8X"
+        assert "top_image" not in state.attributes["appearance"]
+        conn = Mock()
+        conn.user.is_admin = False
+        conn.user.permissions.check_entity.return_value = True
+        photo_request(hass, conn, {"id": 4, "entity_id": state.entity_id})
+        conn.send_result.assert_called_once_with(4, {"top_image": profile["top_image"]})
+        opts = hass.config_entries.options
+        edit = await opts.async_init(entry.entry_id)
+        assert edit["step_id"] == "model"
+        for step, values in [
+            ("model", {"model": "007"}),
+            ("paint", {"paint": "local"}),
+            ("images", {}),
+            ("features", {"monthly": False, "video": False}),
+        ]:
+            assert edit["step_id"] == step
+            if step == "paint":
+                assert (
+                    "white"
+                    not in next(iter(edit["data_schema"].schema.values())).config["options"]
+                )
+            edit = await opts.async_configure(edit["flow_id"], values)
+        await hass.async_block_till_done()
+        assert entry.options["appearance"] == {"model": "007", "paint": "local"}
+        assert entry.data["vehicle"] == car.id
         await hass.config_entries.async_remove(entry.entry_id)
         await hass.async_block_till_done()
         assert not any(s.attributes.get("zeekr_plus") for s in hass.states.async_all("sensor"))
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("极氪8X", "8X"),
+        ("Zeekr 007GT", "007 GT"),
+        ("ZEEKR001", "001"),
+        ("009 光辉", "custom"),
+        ("001 FR", "custom"),
+        ("EXAMPLE0007000", "custom"),
+        ("Unknown", "custom"),
+    ],
+)
+def test_identify(name, expected):
+    from custom_components.zeekr_plus.appearance import detect_model
+
+    assert detect_model(SimpleNamespace(model=name)) == expected
+
+
+def test_photo_safety(tmp_path):
+    from base64 import b64decode
+
+    from PIL import Image
+
+    from custom_components.zeekr_plus.appearance import convert_photo, summary
+
+    path = tmp_path / "sample"
+    Image.new("RGB", (1600, 200), "white").save(path, "JPEG", comment=b"mock-location")
+    encoded = convert_photo(path)
+    raw = b64decode(encoded.split(",")[1])
+    assert raw.startswith(b"RIFF") and b"mock-location" not in raw
+    obj = summary({"model": "X", "paint": "local", "vehicle_image": encoded})
+    assert set(obj) == {"model", "paint", "revision"}
+    path.write_text("<svg/>")
+    with pytest.raises(OSError):
+        convert_photo(path)
+    path.write_bytes(bytes(8 * 1024 * 1024 + 1))
+    with pytest.raises(ValueError):
+        convert_photo(path)
+
+
+async def test_no_photo_without_permission(sandbox):
+    from custom_components.zeekr_plus.appearance import photo_request
+
+    conn = Mock()
+    conn.user.is_admin = False
+    conn.user.permissions.check_entity.return_value = False
+    photo_request(sandbox, conn, {"id": 3, "entity_id": "sensor.mock"})
+    conn.send_result.assert_not_called()
+    conn.send_error.assert_called_once()
